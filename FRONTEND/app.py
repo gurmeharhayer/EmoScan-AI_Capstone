@@ -28,6 +28,7 @@ import cv2
 import torch
 from ultralytics import YOLO
 import tempfile
+import threading
 import time
 
 # Initialize Flask app
@@ -117,7 +118,16 @@ class VideoAnalysisSystem:
             'detections': 0,
             'dominant_emotion': 'None'
         }
-    
+        # One thread owns the camera and runs the model; both streams read its output
+        self._control_lock = threading.Lock()
+        self._frame_ready = threading.Condition()
+        self._thread = None
+        self._stop_event = None
+        self._jpegs = {'detections': None, 'heatmap': None}
+        self._seq = 0
+        self._viewers = 0
+        self._last_viewed = 0.0
+
     def load_model(self, model_path="Models/Video/best.pt"):
         """Load YOLOv8 model"""
         try:
@@ -233,11 +243,11 @@ class VideoAnalysisSystem:
         if self.model is None:
             return frame, frame, 0, 'None'
         
-        # Convert BGR to RGB
+        # Ultralytics expects numpy frames in OpenCV's BGR order
+        results = self.model(frame, conf=self.settings['confidence'], verbose=False)[0]
+
+        # Drawing and heatmap overlay work on an RGB copy
         frame_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-        
-        # Run inference
-        results = self.model(frame_rgb, conf=self.settings['confidence'], verbose=False)[0]
         
         # Create detection frame
         detection_frame = self.draw_detections(frame_rgb, results)
@@ -260,46 +270,117 @@ class VideoAnalysisSystem:
     def start_webcam(self, device_id=0):
         """Start webcam capture"""
         try:
-            self.cap = cv2.VideoCapture(device_id)
-            if not self.cap.isOpened():
-                return False
-            self.current_mode = "webcam"
-            self.is_running = True
-            return True
+            return self._start(device_id, "webcam")
         except Exception as e:
             print(f"Error starting webcam: {e}")
             return False
-    
+
     def start_video_file(self, video_path):
         """Start video file capture"""
         try:
-            self.cap = cv2.VideoCapture(video_path)
-            if not self.cap.isOpened():
-                return False
-            self.current_mode = "file"
-            self.is_running = True
-            return True
+            return self._start(video_path, "file")
         except Exception as e:
             print(f"Error starting video file: {e}")
             return False
-    
+
     def stop(self):
         """Stop video capture"""
+        with self._control_lock:
+            self._stop_locked()
+
+    def _stop_locked(self):
+        if self._stop_event is not None:
+            self._stop_event.set()
+        if self._thread is not None:
+            self._thread.join(timeout=10)
+            self._thread = None
         self.is_running = False
-        if self.cap is not None:
-            self.cap.release()
-            self.cap = None
-    
-    def get_frame(self):
-        """Get next frame from video source"""
-        if self.cap is None or not self.is_running:
-            return None
-        
-        ret, frame = self.cap.read()
-        if not ret:
-            return None
-        
-        return frame
+        with self._frame_ready:
+            self._frame_ready.notify_all()
+
+    def _start(self, source, mode):
+        with self._control_lock:
+            self._stop_locked()
+            cap = cv2.VideoCapture(source)
+            if not cap.isOpened():
+                cap.release()
+                return False
+            self.current_mode = mode
+            self._jpegs = {'detections': None, 'heatmap': None}
+            self.stats = {'fps': 0, 'detections': 0, 'dominant_emotion': 'None'}
+            self._last_viewed = time.time()
+            self._stop_event = threading.Event()
+            self.is_running = True
+            self._thread = threading.Thread(
+                target=self._capture_loop, args=(cap, mode, self._stop_event), daemon=True)
+            self._thread.start()
+            return True
+
+    def _capture_loop(self, cap, mode, stop_event):
+        """Read frames, run the model once per frame, publish both JPEGs"""
+        source_fps = cap.get(cv2.CAP_PROP_FPS) if mode == "file" else 0
+        interval = 1.0 / source_fps if source_fps > 0 else 0
+        frame_count = 0
+        try:
+            while not stop_event.is_set():
+                started = time.time()
+                # Release the camera if no page has been watching for a while
+                if self._viewers == 0 and started - self._last_viewed > 15:
+                    break
+                ret, frame = cap.read()
+                if not ret:
+                    break
+                frame_count += 1
+                if frame_count % self.settings['frame_skip'] == 0:
+                    detection, heatmap, count, emotion = self.process_frame(frame)
+                    jpegs = {}
+                    for kind, image in (('detections', detection), ('heatmap', heatmap)):
+                        ok, buffer = cv2.imencode('.jpg', cv2.cvtColor(image, cv2.COLOR_RGB2BGR),
+                                                  [int(cv2.IMWRITE_JPEG_QUALITY), 85])
+                        if ok:
+                            jpegs[kind] = buffer.tobytes()
+                    with self._frame_ready:
+                        if stop_event.is_set() or len(jpegs) != 2:
+                            continue
+                        self._jpegs = jpegs
+                        self._seq += 1
+                        self.stats['detections'] = count
+                        self.stats['dominant_emotion'] = emotion
+                        self._frame_ready.notify_all()
+                # Play uploaded files no faster than their own frame rate
+                stop_event.wait(max(0.0, interval - (time.time() - started)))
+        except Exception as e:
+            print(f"Video processing error: {e}")
+        finally:
+            cap.release()
+            if self._stop_event is stop_event:
+                self.is_running = False
+            with self._frame_ready:
+                self._frame_ready.notify_all()
+
+    def stream(self, kind):
+        """MJPEG generator for 'detections' or 'heatmap'"""
+        last_seq = None
+        with self._frame_ready:
+            self._viewers += 1
+        try:
+            while True:
+                with self._frame_ready:
+                    self._frame_ready.wait_for(
+                        lambda: self._seq != last_seq or not self.is_running, timeout=1)
+                    seq, jpeg, running = self._seq, self._jpegs[kind], self.is_running
+                if jpeg is not None and seq != last_seq:
+                    last_seq = seq
+                    yield (b'--frame\r\n'
+                           b'Content-Type: image/jpeg\r\n\r\n' + jpeg + b'\r\n')
+                elif not running:
+                    break
+                elif jpeg is None:
+                    time.sleep(0.05)
+        finally:
+            with self._frame_ready:
+                self._viewers -= 1
+                self._last_viewed = time.time()
 
 # Global video analysis system
 video_system = VideoAnalysisSystem()
@@ -1677,7 +1758,7 @@ def update_video_settings():
         if 'colormap' in data:
             video_system.settings['colormap'] = data['colormap']
         if 'frame_skip' in data:
-            video_system.settings['frame_skip'] = int(data['frame_skip'])
+            video_system.settings['frame_skip'] = max(1, int(data['frame_skip']))
         
         return jsonify({'success': True, 'message': 'Settings updated'})
     except Exception as e:
@@ -1687,80 +1768,15 @@ def update_video_settings():
 @login_required
 def video_feed_detections():
     """Stream only detection boxes (no heatmap)"""
-    def generate():
-        frame_count = 0
-        while video_system.is_running:
-            frame = video_system.get_frame()
-            if frame is None:
-                break
-
-            frame_count += 1
-            if frame_count % video_system.settings['frame_skip'] != 0:
-                continue
-
-            # Convert to RGB for inference
-            frame_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-            results = video_system.model(frame_rgb, conf=video_system.settings['confidence'], verbose=False)[0]
-
-            # Only draw detections
-            detection_frame = video_system.draw_detections(frame_rgb.copy(), results)
-
-            # Convert to BGR for encoding
-            final_bgr = cv2.cvtColor(detection_frame, cv2.COLOR_RGB2BGR)
-            ret, buffer = cv2.imencode('.jpg', final_bgr, [int(cv2.IMWRITE_JPEG_QUALITY), 85])
-            if not ret:
-                continue
-
-            yield (b'--frame\r\n'
-                   b'Content-Type: image/jpeg\r\n\r\n' + buffer.tobytes() + b'\r\n')
-
-            # Update stats
-            video_system.stats['detections'] = len(results.boxes) if results.boxes is not None else 0
-            video_system.stats['dominant_emotion'] = (
-                max(set(video_system.model.names[int(c)] for c in results.boxes.cls), key=list(results.boxes.cls.cpu().numpy()).count)
-                if results.boxes is not None and len(results.boxes) > 0 else 'None'
-            )
-
-        video_system.stop()
-
-    return Response(generate(), mimetype='multipart/x-mixed-replace; boundary=frame')
+    return Response(video_system.stream('detections'), mimetype='multipart/x-mixed-replace; boundary=frame')
 
 
 @app.route('/video/feed_heatmap')
 @login_required
 def video_feed_heatmap():
     """Stream only heatmap (no bounding boxes)"""
-    def generate():
-        frame_count = 0
-        while video_system.is_running:
-            frame = video_system.get_frame()
-            if frame is None:
-                break
+    return Response(video_system.stream('heatmap'), mimetype='multipart/x-mixed-replace; boundary=frame')
 
-            frame_count += 1
-            if frame_count % video_system.settings['frame_skip'] != 0:
-                continue
-
-            # Convert to RGB
-            frame_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-            results = video_system.model(frame_rgb, conf=video_system.settings['confidence'], verbose=False)[0]
-
-            # Generate heatmap
-            heatmap = video_system.generate_attention_heatmap(frame_rgb, results)
-            heatmap_frame = video_system.create_heatmap_overlay(frame_rgb.copy(), heatmap, video_system.settings['heatmap_opacity'])
-
-            # Convert to BGR for encoding
-            final_bgr = cv2.cvtColor(heatmap_frame, cv2.COLOR_RGB2BGR)
-            ret, buffer = cv2.imencode('.jpg', final_bgr, [int(cv2.IMWRITE_JPEG_QUALITY), 85])
-            if not ret:
-                continue
-
-            yield (b'--frame\r\n'
-                   b'Content-Type: image/jpeg\r\n\r\n' + buffer.tobytes() + b'\r\n')
-
-        video_system.stop()
-
-    return Response(generate(), mimetype='multipart/x-mixed-replace; boundary=frame')
 @app.route('/video/stats')
 @login_required
 def video_stats():
