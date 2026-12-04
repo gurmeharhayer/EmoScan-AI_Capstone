@@ -1,0 +1,14 @@
+,Pred_anger,Pred_boredom,Pred_empty,Pred_enthusiasm,Pred_fun,Pred_happiness,Pred_hate,Pred_love,Pred_neutral,Pred_relief,Pred_sadness,Pred_surprise,Pred_worry
+True_anger,562,0,0,0,0,0,0,0,33,0,0,0,0
+True_boredom,0,5,0,0,0,0,0,0,1,0,0,0,0
+True_empty,1,0,249,1,0,3,1,4,9,0,1,0,0
+True_enthusiasm,1,0,0,432,2,1,0,4,8,0,0,1,0
+True_fun,2,0,0,0,442,4,0,0,36,2,0,0,0
+True_happiness,1,1,0,0,0,1281,0,0,21,0,0,0,0
+True_hate,1,0,0,0,0,2,604,0,9,0,0,0,0
+True_love,1,0,0,0,1,2,2,1735,22,1,0,0,0
+True_neutral,0,0,0,0,2,0,1,0,31690,1,0,0,0
+True_relief,0,0,0,0,0,0,0,0,45,756,0,0,0
+True_sadness,0,0,0,0,1,0,1,2,19,2,824,0,0
+True_surprise,0,0,0,0,1,3,2,2,9,2,0,324,0
+True_worry,0,0,0,0,1,3,3,2,1,0,0,0,197

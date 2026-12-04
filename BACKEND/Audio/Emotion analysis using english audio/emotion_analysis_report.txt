@@ -1,0 +1,26 @@
+EMOTION RECOGNITION ANALYSIS REPORT
+==================================================
+Audio File: X:\2025-2026\New-Development\DEC\TK201359 --  Multimodal emotion recognition using explainable ai for text, live audioTelugu, Hindi, English, live video\CODE\BACKEND\Audio\Emotion analysis using english audio\03-01-02-01-01-02-07.wav
+Predicted Emotion: angry
+Confidence: 98.33%
+
+PROBABILITY DISTRIBUTION:
+------------------------------
+angry       : 0.9833
+disgust     : 0.0000
+fear        : 0.0000
+happy       : 0.0167
+neutral     : 0.0000
+sad         : 0.0000
+surprise    : 0.0000
+
+FEATURE STATISTICS:
+------------------------------
+ZCR Mean: 0.0000
+ZCR Std: 0.0000
+RMS Mean: 0.0000
+RMS Std: 0.0000
+MFCC Mean: 0.0000
+MFCC Std: 0.0000
+
+ANALYSIS TIMESTAMP: 2025-12-17 12:37:58.807403

@@ -1,0 +1,13 @@
+Text,Predicted Label,Top Labels,Top Probabilities,Confidence (Entropy),Margin (P1-P2)
+"I thought this would make me happy, but honestly I'm not excited at all.",enthusiasm,"enthusiasm, sadness, empty","0.999, 0.001, 0.000",0.003,0.998
+I'm not angry—just deeply disappointed and a little tired.,anger,"anger, relief, sadness","0.991, 0.004, 0.003",0.027,0.987
+"It’s fine, I guess, though nothing about today feels fine to me.",neutral,"neutral, fun, anger","0.883, 0.041, 0.017",0.232,0.842
+I'm proud of myself and also terrified of what comes next.,neutral,"neutral, anger, fun","0.918, 0.022, 0.018",0.175,0.897
+"That presentation was a mess, but weirdly I feel relieved it’s over.",neutral,"neutral, happiness, love","0.904, 0.017, 0.016",0.207,0.886
+Part of me is hopeful; another part keeps bracing for the worst.,neutral,"neutral, anger, fun","0.844, 0.098, 0.030",0.248,0.746
+"Fantastic, another delay—exactly what I needed.",neutral,"neutral, anger, fun","0.939, 0.015, 0.012",0.141,0.924
+"Oh great, the app crashed right before the deadline. Wonderful.",neutral,"neutral, fun, hate","0.912, 0.025, 0.014",0.190,0.887
+"Yeah, sure, I love being ignored in meetings.",love,"love, empty, sadness","1.000, 0.000, 0.000",0.001,1.000
+"Not bad, not great, just okay.",neutral,"neutral, hate, fun","0.974, 0.007, 0.004",0.068,0.967
+I'm overjoyed and devastated at the same time.,neutral,"neutral, happiness, sadness","0.781, 0.056, 0.046",0.372,0.725
+This is the worst best thing that's ever happened to me.,neutral,"neutral, empty, anger","0.778, 0.097, 0.030",0.363,0.681
