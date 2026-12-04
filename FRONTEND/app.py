@@ -968,11 +968,20 @@ def explain_linear_prediction(text, pipeline, vectorizer, label_map, top_k=10):
     # Clean and transform text
     cleaned_text = clean_text_adv(text)
     X_tfidf = vectorizer.transform([cleaned_text])
-    
+    if X_tfidf.nnz == 0:
+        raise ValueError('No recognisable English words found. Please enter a longer English sentence.')
+
     # Get prediction
     pred_label_id = model.predict(X_tfidf)[0]
     pred_label = list(label_map.keys())[list(label_map.values()).index(pred_label_id)]
     
+    # LinearSVC has no probabilities. Softmax of its decision scores gives a 0-1
+    # share for ranking classes against each other; it is not a calibrated probability.
+    scores = model.decision_function(X_tfidf)[0]
+    shares = np.exp(scores - scores.max())
+    shares /= shares.sum()
+    confidence = float(shares[list(model.classes_).index(pred_label_id)])
+
     # Get coefficients for predicted class
     if len(model.coef_.shape) > 1:
         coef_for_class = model.coef_[pred_label_id]
@@ -1003,6 +1012,7 @@ def explain_linear_prediction(text, pipeline, vectorizer, label_map, top_k=10):
         'cleaned_text': cleaned_text,
         'predicted_label': pred_label,
         'predicted_label_id': int(pred_label_id),
+        'confidence': confidence,
         'top_supporting_features': [],
         'top_opposing_features': [],
         'total_positive_contribution': 0,
@@ -1322,13 +1332,17 @@ def text_analysis():
             return redirect(url_for('text_analysis'))
         
         # Make prediction
-        explanation = explain_linear_prediction(
-            text, 
-            models['text']['pipeline'],
-            models['text']['vectorizer'],
-            models['text']['label_map'],
-            top_k=10
-        )
+        try:
+            explanation = explain_linear_prediction(
+                text,
+                models['text']['pipeline'],
+                models['text']['vectorizer'],
+                models['text']['label_map'],
+                top_k=10
+            )
+        except ValueError as e:
+            flash(str(e), 'error')
+            return redirect(url_for('text_analysis'))
         
         # Generate visualization
         visualization = None
@@ -1350,7 +1364,7 @@ def text_analysis():
             'text',
             text,
             explanation['predicted_label'],
-            explanation['total_positive_contribution'] - explanation['total_negative_contribution'],
+            explanation['confidence'],
             json.dumps(explanation)
         ))
         conn.commit()
@@ -1764,14 +1778,20 @@ def history():
     conn = sqlite3.connect(app.config['DATABASE'])
     c = conn.cursor()
     c.execute('''
-        SELECT modality, input_data, prediction, confidence, timestamp, language 
+        SELECT modality, input_data, prediction, confidence, timestamp, language, explanation
         FROM predictions 
         WHERE user_id = ? 
         ORDER BY timestamp DESC 
         LIMIT 50
     ''', (current_user.id,))
-    predictions = c.fetchall()
+    rows = c.fetchall()
     conn.close()
+
+    predictions = []
+    for modality, input_data, prediction, confidence, timestamp, language, explanation in rows:
+        if modality == 'text' and 'confidence' not in json.loads(explanation or '{}'):
+            confidence = None
+        predictions.append((modality, input_data, prediction, confidence, timestamp, language))
     
     return render_template('history.html', predictions=predictions)
 
@@ -1784,16 +1804,19 @@ def api_predict_text():
     if models['text'] is None:
         return jsonify({'error': 'Text model not loaded'}), 500
     
-    explanation = explain_linear_prediction(
-        text,
-        models['text']['pipeline'],
-        models['text']['vectorizer'],
-        models['text']['label_map']
-    )
+    try:
+        explanation = explain_linear_prediction(
+            text,
+            models['text']['pipeline'],
+            models['text']['vectorizer'],
+            models['text']['label_map']
+        )
+    except ValueError as e:
+        return jsonify({'error': str(e)}), 400
     
     return jsonify({
         'prediction': explanation['predicted_label'],
-        'confidence': explanation['total_positive_contribution'] - explanation['total_negative_contribution'],
+        'confidence': explanation['confidence'],
         'explanation': explanation
     })
 

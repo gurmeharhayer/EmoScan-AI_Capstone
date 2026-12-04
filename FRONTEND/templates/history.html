@@ -361,11 +361,11 @@
                             </span>
                         </td>
                         <td>
-                            {% set confidence = pred[3] %}
-                            {% set confidence_percent = ((confidence + 10) / 20 * 100)|int %}
-                            {% if confidence_percent < 0 %}{% set confidence_percent = 0 %}{% endif %}
-                            {% if confidence_percent > 100 %}{% set confidence_percent = 100 %}{% endif %}
-                            
+                            {% if pred[3] is none %}
+                            <span title="Saved before scores were recorded">&mdash;</span>
+                            {% else %}
+                            {% set confidence_percent = (pred[3] * 100)|round|int %}
+
                             <div class="confidence-bar">
                                 <div class="confidence-fill" 
                                      style="width: {{ confidence_percent }}%;
@@ -375,6 +375,7 @@
                                 </div>
                             </div>
                             {{ confidence_percent }}%
+                            {% endif %}
                         </td>
                         <td>
                             <div class="actions">

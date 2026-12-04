@@ -575,16 +575,14 @@
                     </div>
                     
                     <div class="confidence">
-                        <span>Confidence:</span>
+                        <span>Relative score:</span>
                         <div class="confidence-bar">
-                            {% set confidence_score = explanation.total_positive_contribution - explanation.total_negative_contribution %}
-                            {% set confidence_percent = ((confidence_score + 10) / 20 * 100)|int %}
-                            {% if confidence_percent < 0 %}{% set confidence_percent = 0 %}{% endif %}
-                            {% if confidence_percent > 100 %}{% set confidence_percent = 100 %}{% endif %}
+                            {% set confidence_percent = (explanation.confidence * 100)|round|int %}
                             <div class="confidence-fill" style="width: {{ confidence_percent }}%;"></div>
                         </div>
                         <span>{{ confidence_percent }}%</span>
                     </div>
+                    <p style="font-size: 12px; opacity: 0.7;">Share of the model's score across 13 emotions. Not a calibrated probability.</p>
                 </div>
 
                 <!-- Stats -->
@@ -691,8 +689,7 @@
                     prediction: "{{ prediction }}",
                     explanation: {{ explanation|tojson }},
                     timestamp: new Date().toISOString(),
-                    confidence_score: {{ explanation.total_positive_contribution - explanation.total_negative_contribution }},
-                    confidence_percentage: {{ ((explanation.total_positive_contribution - explanation.total_negative_contribution + 10) / 20 * 100)|int }}
+                    relative_score: {{ explanation.confidence }}
                 };
 
                 // Convert to JSON string
