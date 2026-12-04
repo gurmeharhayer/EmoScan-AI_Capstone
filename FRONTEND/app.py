@@ -444,6 +444,8 @@ def extract_features_english(audio_path):
     """Extract 193 features: MFCC(40) + Chroma(12) + Mel(128) + Contrast(7) + Tonnetz(6)"""
     try:
         y, sr = librosa.load(audio_path, sr=None)
+        if len(y) == 0:
+            raise ValueError("The audio file contains no samples")
         target_samples = int(sr * 4.0)
         if len(y) < target_samples:
             y = np.pad(y, (0, target_samples - len(y)), 'constant')
@@ -462,204 +464,165 @@ def extract_features_english(audio_path):
 
     except Exception as e:
         print(f"English feature extraction error: {e}")
-        return np.zeros((1, 193))
+        raise
 
 def predict_english_audio_emotion(audio_path, model_data):
     """Predict emotion using English model"""
-    try:
-        features = extract_features_english(audio_path)
-        model = model_data['model']
+    features = extract_features_english(audio_path)
+    model = model_data['model']
 
-        # Adapt to model input shape
-        if model.input_shape[1:] == (193,):
-            features_input = features
-        elif model.input_shape[1:] == (1, 193, 1):
-            features_input = features.reshape(1, 1, 193, 1)
-        else:
-            features_input = features.reshape(1, 193)
+    # Adapt to model input shape
+    if model.input_shape[1:] == (193,):
+        features_input = features
+    elif model.input_shape[1:] == (1, 193, 1):
+        features_input = features.reshape(1, 1, 193, 1)
+    else:
+        features_input = features.reshape(1, 193)
 
-        prediction = model.predict(features_input, verbose=0)[0]
-        probabilities = [float(p) for p in prediction]
-        predicted_idx = int(np.argmax(probabilities))
-        predicted_emotion = model_data['emotion_names'][predicted_idx]
-        confidence = float(probabilities[predicted_idx])
+    prediction = model.predict(features_input, verbose=0)[0]
+    probabilities = [float(p) for p in prediction]
+    predicted_idx = int(np.argmax(probabilities))
+    predicted_emotion = model_data['emotion_names'][predicted_idx]
+    confidence = float(probabilities[predicted_idx])
 
-        emotion_probs = {emo: prob for emo, prob in zip(model_data['emotion_names'], probabilities)}
+    emotion_probs = {emo: prob for emo, prob in zip(model_data['emotion_names'], probabilities)}
 
-        explanation = {
-            'predicted_emotion': predicted_emotion,
-            'confidence': confidence,
-            'probabilities': emotion_probs,
-            'all_emotions': [{'emotion': emo, 'probability': prob} for emo, prob in zip(model_data['emotion_names'], probabilities)],
-            'top_alternative_emotions': [],
-            'emotion_description': model_data['description'].get(predicted_emotion, ''),
-            'language': 'english'
-        }
+    explanation = {
+        'predicted_emotion': predicted_emotion,
+        'confidence': confidence,
+        'probabilities': emotion_probs,
+        'all_emotions': [{'emotion': emo, 'probability': prob} for emo, prob in zip(model_data['emotion_names'], probabilities)],
+        'top_alternative_emotions': [],
+        'emotion_description': model_data['description'].get(predicted_emotion, ''),
+        'language': 'english'
+    }
 
-        # Top 3 alternatives
-        sorted_idx = np.argsort(probabilities)[::-1]
-        for i in range(1, min(4, len(probabilities))):
-            idx = sorted_idx[i]
-            explanation['top_alternative_emotions'].append({
-                'emotion': model_data['emotion_names'][idx],
-                'probability': float(probabilities[idx])
-            })
+    # Top 3 alternatives
+    sorted_idx = np.argsort(probabilities)[::-1]
+    for i in range(1, min(4, len(probabilities))):
+        idx = sorted_idx[i]
+        explanation['top_alternative_emotions'].append({
+            'emotion': model_data['emotion_names'][idx],
+            'probability': float(probabilities[idx])
+        })
 
-        return predicted_emotion, explanation
-
-    except Exception as e:
-        print(f"English audio prediction error: {e}")
-        fallback = 'neutral'
-        return fallback, {
-            'predicted_emotion': fallback,
-            'confidence': 0.5,
-            'probabilities': {emo: 0.125 for emo in model_data['emotion_names']},
-            'emotion_description': model_data['description'].get(fallback, ''),
-            'language': 'english',
-            'error': str(e)
-        }
+    return predicted_emotion, explanation
 
 # ====================== HINDI AUDIO MODEL ======================
 def predict_hindi_audio_emotion(audio_path, model_data, duration=2.5, offset=0.6):
     """Predict emotion using Hindi model"""
-    try:
-        data, sr = librosa.load(audio_path, offset=offset, duration=None)
-        
-        # Enforce exact duration
-        target_samples = int(duration * sr)
-        if len(data) > target_samples:
-            data = data[:target_samples]
-        else:
-            data = np.pad(data, (0, max(0, target_samples - len(data))), mode='constant')
-        
-        # Extract features with augmentation
-        f1 = extract_features_cnn_conformer(data, sr)
-        f2 = extract_features_cnn_conformer(add_noise(data, random=True), sr)
-        f3 = extract_features_cnn_conformer(pitching(data, sr, random=True), sr)
-        pitched = pitching(data, sr, random=True)
-        f4 = extract_features_cnn_conformer(add_noise(pitched, random=True), sr)
-        
-        feature_vector = np.mean([f1, f2, f3, f4], axis=0)
-        
-        print(f"Hindi feature vector length: {feature_vector.shape[0]}")
-        
-        feature_vector = feature_vector.reshape(1, -1)
-        feature_vector = model_data['scaler'].transform(feature_vector)
-        feature_vector = np.expand_dims(feature_vector, axis=2)
-        
-        prediction = model_data['model'].predict(feature_vector, verbose=0)[0]
-        predicted_idx = np.argmax(prediction, axis=0)
-        predicted_emotion = model_data['label_encoder'].classes_[predicted_idx]
-        confidence = float(prediction[predicted_idx])
-        
-        emotion_probs = {emo: float(prob) for emo, prob in zip(model_data['label_encoder'].classes_, prediction)}
-        
-        explanation = {
-            'predicted_emotion': predicted_emotion,
-            'confidence': confidence,
-            'probabilities': emotion_probs,
-            'all_emotions': [{'emotion': emo, 'probability': float(prob)} for emo, prob in zip(model_data['label_encoder'].classes_, prediction)],
-            'top_alternative_emotions': [],
-            'emotion_description': model_data['description'].get(predicted_emotion, ''),
-            'language': 'hindi'
-        }
-        
-        # Top 3 alternatives
-        sorted_idx = np.argsort(prediction)[::-1]
-        for i in range(1, min(4, len(prediction))):
-            idx = sorted_idx[i]
-            explanation['top_alternative_emotions'].append({
-                'emotion': model_data['label_encoder'].classes_[idx],
-                'probability': float(prediction[idx])
-            })
-        
-        print(f"Hindi Prediction: {predicted_emotion} ({confidence:.2%})")
-        return predicted_emotion, explanation
-        
-    except Exception as e:
-        print(f"Hindi audio prediction error: {e}")
-        import traceback
-        traceback.print_exc()
-        fallback = 'neutral'
-        return fallback, {
-            'predicted_emotion': fallback,
-            'confidence': 0.5,
-            'probabilities': {emo: 0.125 for emo in model_data['label_encoder'].classes_},
-            'emotion_description': model_data['description'].get(fallback, ''),
-            'language': 'hindi',
-            'error': str(e)
-        }
+    data, sr = librosa.load(audio_path, offset=offset, duration=None)
+    if len(data) == 0:
+        raise ValueError(f"The audio is too short; it must be longer than {offset} seconds")
+
+    # Enforce exact duration
+    target_samples = int(duration * sr)
+    if len(data) > target_samples:
+        data = data[:target_samples]
+    else:
+        data = np.pad(data, (0, max(0, target_samples - len(data))), mode='constant')
+    
+    # Extract features with augmentation
+    f1 = extract_features_cnn_conformer(data, sr)
+    f2 = extract_features_cnn_conformer(add_noise(data, random=True), sr)
+    f3 = extract_features_cnn_conformer(pitching(data, sr, random=True), sr)
+    pitched = pitching(data, sr, random=True)
+    f4 = extract_features_cnn_conformer(add_noise(pitched, random=True), sr)
+    
+    feature_vector = np.mean([f1, f2, f3, f4], axis=0)
+    
+    print(f"Hindi feature vector length: {feature_vector.shape[0]}")
+    
+    feature_vector = feature_vector.reshape(1, -1)
+    feature_vector = model_data['scaler'].transform(feature_vector)
+    feature_vector = np.expand_dims(feature_vector, axis=2)
+    
+    prediction = model_data['model'].predict(feature_vector, verbose=0)[0]
+    predicted_idx = np.argmax(prediction, axis=0)
+    predicted_emotion = model_data['label_encoder'].classes_[predicted_idx]
+    confidence = float(prediction[predicted_idx])
+    
+    emotion_probs = {emo: float(prob) for emo, prob in zip(model_data['label_encoder'].classes_, prediction)}
+    
+    explanation = {
+        'predicted_emotion': predicted_emotion,
+        'confidence': confidence,
+        'probabilities': emotion_probs,
+        'all_emotions': [{'emotion': emo, 'probability': float(prob)} for emo, prob in zip(model_data['label_encoder'].classes_, prediction)],
+        'top_alternative_emotions': [],
+        'emotion_description': model_data['description'].get(predicted_emotion, ''),
+        'language': 'hindi'
+    }
+    
+    # Top 3 alternatives
+    sorted_idx = np.argsort(prediction)[::-1]
+    for i in range(1, min(4, len(prediction))):
+        idx = sorted_idx[i]
+        explanation['top_alternative_emotions'].append({
+            'emotion': model_data['label_encoder'].classes_[idx],
+            'probability': float(prediction[idx])
+        })
+    
+    print(f"Hindi Prediction: {predicted_emotion} ({confidence:.2%})")
+    return predicted_emotion, explanation
 
 # ====================== TELUGU AUDIO MODEL ======================
 def predict_telugu_audio_emotion(audio_path, model_data, duration=2.5, offset=0.6):
     """Predict emotion using Telugu model"""
-    try:
-        data, sr = librosa.load(audio_path, offset=offset, duration=None)
-        
-        # Enforce exact duration
-        target_samples = int(duration * sr)
-        if len(data) > target_samples:
-            data = data[:target_samples]
-        else:
-            data = np.pad(data, (0, max(0, target_samples - len(data))), mode='constant')
-        
-        # Extract features with augmentation (same as Hindi)
-        f1 = extract_features_cnn_conformer(data, sr)
-        f2 = extract_features_cnn_conformer(add_noise(data, random=True), sr)
-        f3 = extract_features_cnn_conformer(pitching(data, sr, random=True), sr)
-        pitched = pitching(data, sr, random=True)
-        f4 = extract_features_cnn_conformer(add_noise(pitched, random=True), sr)
-        
-        feature_vector = np.mean([f1, f2, f3, f4], axis=0)
-        
-        print(f"Telugu feature vector length: {feature_vector.shape[0]}")
-        
-        feature_vector = feature_vector.reshape(1, -1)
-        feature_vector = model_data['scaler'].transform(feature_vector)
-        feature_vector = np.expand_dims(feature_vector, axis=2)
-        
-        prediction = model_data['model'].predict(feature_vector, verbose=0)[0]
-        predicted_idx = np.argmax(prediction, axis=0)
-        predicted_emotion = model_data['label_encoder'].classes_[predicted_idx]
-        confidence = float(prediction[predicted_idx])
-        
-        emotion_probs = {emo: float(prob) for emo, prob in zip(model_data['label_encoder'].classes_, prediction)}
-        
-        explanation = {
-            'predicted_emotion': predicted_emotion,
-            'confidence': confidence,
-            'probabilities': emotion_probs,
-            'all_emotions': [{'emotion': emo, 'probability': float(prob)} for emo, prob in zip(model_data['label_encoder'].classes_, prediction)],
-            'top_alternative_emotions': [],
-            'emotion_description': model_data['description'].get(predicted_emotion, ''),
-            'language': 'telugu'
-        }
-        
-        # Top 3 alternatives
-        sorted_idx = np.argsort(prediction)[::-1]
-        for i in range(1, min(4, len(prediction))):
-            idx = sorted_idx[i]
-            explanation['top_alternative_emotions'].append({
-                'emotion': model_data['label_encoder'].classes_[idx],
-                'probability': float(prediction[idx])
-            })
-        
-        print(f"Telugu Prediction: {predicted_emotion} ({confidence:.2%})")
-        return predicted_emotion, explanation
-        
-    except Exception as e:
-        print(f"Telugu audio prediction error: {e}")
-        import traceback
-        traceback.print_exc()
-        fallback = 'neutral'
-        return fallback, {
-            'predicted_emotion': fallback,
-            'confidence': 0.5,
-            'probabilities': {emo: 0.125 for emo in model_data['label_encoder'].classes_},
-            'emotion_description': model_data['description'].get(fallback, ''),
-            'language': 'telugu',
-            'error': str(e)
-        }
+    data, sr = librosa.load(audio_path, offset=offset, duration=None)
+    if len(data) == 0:
+        raise ValueError(f"The audio is too short; it must be longer than {offset} seconds")
+
+    # Enforce exact duration
+    target_samples = int(duration * sr)
+    if len(data) > target_samples:
+        data = data[:target_samples]
+    else:
+        data = np.pad(data, (0, max(0, target_samples - len(data))), mode='constant')
+    
+    # Extract features with augmentation (same as Hindi)
+    f1 = extract_features_cnn_conformer(data, sr)
+    f2 = extract_features_cnn_conformer(add_noise(data, random=True), sr)
+    f3 = extract_features_cnn_conformer(pitching(data, sr, random=True), sr)
+    pitched = pitching(data, sr, random=True)
+    f4 = extract_features_cnn_conformer(add_noise(pitched, random=True), sr)
+    
+    feature_vector = np.mean([f1, f2, f3, f4], axis=0)
+    
+    print(f"Telugu feature vector length: {feature_vector.shape[0]}")
+    
+    feature_vector = feature_vector.reshape(1, -1)
+    feature_vector = model_data['scaler'].transform(feature_vector)
+    feature_vector = np.expand_dims(feature_vector, axis=2)
+    
+    prediction = model_data['model'].predict(feature_vector, verbose=0)[0]
+    predicted_idx = np.argmax(prediction, axis=0)
+    predicted_emotion = model_data['label_encoder'].classes_[predicted_idx]
+    confidence = float(prediction[predicted_idx])
+    
+    emotion_probs = {emo: float(prob) for emo, prob in zip(model_data['label_encoder'].classes_, prediction)}
+    
+    explanation = {
+        'predicted_emotion': predicted_emotion,
+        'confidence': confidence,
+        'probabilities': emotion_probs,
+        'all_emotions': [{'emotion': emo, 'probability': float(prob)} for emo, prob in zip(model_data['label_encoder'].classes_, prediction)],
+        'top_alternative_emotions': [],
+        'emotion_description': model_data['description'].get(predicted_emotion, ''),
+        'language': 'telugu'
+    }
+    
+    # Top 3 alternatives
+    sorted_idx = np.argsort(prediction)[::-1]
+    for i in range(1, min(4, len(prediction))):
+        idx = sorted_idx[i]
+        explanation['top_alternative_emotions'].append({
+            'emotion': model_data['label_encoder'].classes_[idx],
+            'probability': float(prediction[idx])
+        })
+    
+    print(f"Telugu Prediction: {predicted_emotion} ({confidence:.2%})")
+    return predicted_emotion, explanation
 
 # ====================== EXPLANATION FUNCTIONS ======================
 def create_explanation_plot(explanation_data, language):
@@ -960,19 +923,8 @@ def explain_prediction(model, scaler, label_encoder, audio_path, language, durat
         import traceback
         traceback.print_exc()
         
-        # Return fallback explanation
-        fallback_explanation = {
-            'emotion': 'neutral',
-            'confidence': 0.5,
-            'probabilities': {'anger': 0.125, 'happy': 0.125, 'sad': 0.125, 'neutral': 0.125, 
-                             'fear': 0.125, 'disgust': 0.125, 'surprise': 0.125, 'calm': 0.125},
-            'top_features': [],
-            'feature_importance': [],
-            'feature_labels': [],
-            'language': language
-        }
-        
-        return fallback_explanation, None
+        # The prediction is still shown; only the explanation is unavailable
+        return None, None
 
 # ====================== AUDIO VISUALIZATION ======================
 def create_audio_visualization(audio_path, explanation):
@@ -1339,6 +1291,12 @@ ALLOWED_VIDEO_EXTENSIONS = {'mp4', 'avi', 'mov', 'mkv', 'webm'}
 def allowed_video_file(filename):
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_VIDEO_EXTENSIONS
 
+def audio_error_reason(error):
+    """Message safe to show the user (full details go to the server log)"""
+    if isinstance(error, ValueError) and str(error).startswith('The audio'):
+        return str(error)
+    return 'Check that it is a valid, non-empty audio file.'
+
 # Routes
 @app.route('/')
 def home():
@@ -1487,7 +1445,12 @@ def audio_analysis_english():
         filepath = os.path.join(app.config['UPLOAD_FOLDER'], timestamped_name)
         file.save(filepath)
 
-        predicted_emotion, explanation = predict_english_audio_emotion(filepath, models['english_audio'])
+        try:
+            predicted_emotion, explanation = predict_english_audio_emotion(filepath, models['english_audio'])
+        except Exception as e:
+            print(f"English audio prediction error: {e}")
+            flash(f'Could not analyse this audio file. {audio_error_reason(e)}', 'error')
+            return redirect(url_for('audio_analysis_english'))
         visualization = create_audio_visualization(filepath, explanation)
 
         # Save to database with language info
@@ -1542,7 +1505,12 @@ def audio_analysis_hindi():
         file.save(filepath)
 
         # Get prediction
-        predicted_emotion, explanation = predict_hindi_audio_emotion(filepath, models['hindi_audio'])
+        try:
+            predicted_emotion, explanation = predict_hindi_audio_emotion(filepath, models['hindi_audio'])
+        except Exception as e:
+            print(f"Hindi audio prediction error: {e}")
+            flash(f'Could not analyse this audio file. {audio_error_reason(e)}', 'error')
+            return redirect(url_for('audio_analysis_hindi'))
         
         # Get detailed explanation with feature importance
         detailed_explanation, explanation_visualization = explain_prediction(
@@ -1608,7 +1576,12 @@ def audio_analysis_telugu():
         file.save(filepath)
 
         # Get prediction
-        predicted_emotion, explanation = predict_telugu_audio_emotion(filepath, models['telugu_audio'])
+        try:
+            predicted_emotion, explanation = predict_telugu_audio_emotion(filepath, models['telugu_audio'])
+        except Exception as e:
+            print(f"Telugu audio prediction error: {e}")
+            flash(f'Could not analyse this audio file. {audio_error_reason(e)}', 'error')
+            return redirect(url_for('audio_analysis_telugu'))
         
         # Get detailed explanation with feature importance
         detailed_explanation, explanation_visualization = explain_prediction(
