@@ -828,21 +828,24 @@ def explain_prediction(model, scaler, label_encoder, audio_path, language, durat
         
         # Create feature labels
         feature_labels = []
-        zcr_frames = 1 + (target_samples - 2048) // 512
+        # librosa pads the signal (center=True), so frames = 1 + samples // hop
+        n_frames = 1 + target_samples // 512
+        if len(features) != n_frames * 22:  # ZCR + energy + 20 MFCCs per frame
+            raise ValueError("Feature layout does not match the labels")
         
         # ZCR features
-        for i in range(zcr_frames):
+        for i in range(n_frames):
             time_sec = (i * 512) / sr
             feature_labels.append(f"ZCR@{time_sec:.1f}s")
         
         # RMSE features
-        for i in range(zcr_frames):
+        for i in range(n_frames):
             time_sec = (i * 512) / sr
             feature_labels.append(f"Energy@{time_sec:.1f}s")
         
         # MFCC features
         mfcc_coeffs = 20
-        for frame in range(zcr_frames):
+        for frame in range(n_frames):
             time_sec = (frame * 512) / sr
             for coeff in range(mfcc_coeffs):
                 if coeff == 0:
