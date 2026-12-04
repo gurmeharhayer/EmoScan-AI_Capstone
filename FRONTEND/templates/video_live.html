@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<!-- templates/video_live.html -->
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live Webcam Analysis - EmoScan AI</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        :root {
+            --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --secondary-gradient: linear-gradient(135deg, #4ecdc4 0%, #44a08d 100%);
+            --danger-gradient: linear-gradient(135deg, #ff6b6b 0%, #ee5a52 100%);
+            --success-gradient: linear-gradient(135deg, #42e695 0%, #3bb2b8 100%);
+        }
+
+        body {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: white;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .logo-icon {
+            font-size: 32px;
+            background: var(--primary-gradient);
+            width: 60px;
+            height: 60px;
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .logo-text h1 {
+            font-size: 28px;
+            font-weight: 700;
+            background: linear-gradient(45deg, #667eea, #ff6b6b);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 5px;
+        }
+
+        .logo-text p {
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .header-controls {
+            display: flex;
+            gap: 15px;
+        }
+
+        .control-btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+        }
+
+        .btn-start {
+            background: var(--success-gradient);
+            color: white;
+        }
+
+        .btn-stop {
+            background: var(--danger-gradient);
+            color: white;
+        }
+
+        .btn-back {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            text-decoration: none;
+        }
+
+        .control-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .control-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 3fr 1fr;
+            gap: 30px;
+        }
+
+        .video-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .video-container {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            padding: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            position: relative;
+            overflow: hidden;
+            min-height: 400px;
+        }
+
+        .video-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: rgba(255, 255, 255, 0.9);
+        }
+
+        .video-title:before {
+            content: '';
+            width: 6px;
+            height: 6px;
+            background: var(--success-gradient);
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .video-feed {
+            width: 100%;
+            height: 400px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 14px;
+        }
+
+        .video-feed img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .control-panel {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 25px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .panel-title {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 25px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: rgba(255, 255, 255, 0.9);
+        }
+
+        .panel-title:before {
+            content: '⚙️';
+        }
+
+        .control-group {
+            margin-bottom: 25px;
+        }
+
+        .control-label {
+            display: block;
+            margin-bottom: 8px;
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 14px;
+        }
+
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .slider {
+            flex: 1;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--primary-gradient);
+            cursor: pointer;
+            border: 2px solid white;
+        }
+
+        .slider-value {
+            min-width: 40px;
+            text-align: center;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 5px 10px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .select-control {
+            width: 100%;
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            color: white;
+            font-size: 14px;
+            outline: none;
+            cursor: pointer;
+        }
+
+        .select-control option {
+            background: #1a1a2e;
+            color: white;
+        }
+
+        .stats-panel {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 25px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            margin-top: 30px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            transition: all 0.3s ease;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .stat-card:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateY(-5px);
+        }
+
+        .stat-value {
+            font-size: 32px;
+            font-weight: 800;
+            margin-bottom: 5px;
+            background: linear-gradient(45deg, #667eea, #ff6b6b);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.7);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .loading {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(10px);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .loader {
+            width: 60px;
+            height: 60px;
+            border: 5px solid rgba(255, 255, 255, 0.1);
+            border-top: 5px solid var(--primary-gradient);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            margin-top: 20px;
+            color: white;
+            font-size: 16px;
+            text-align: center;
+        }
+
+        .footer {
+            text-align: center;
+            padding: 30px;
+            margin-top: 50px;
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 12px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        @media (max-width: 1200px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+
+            .header {
+                flex-direction: column;
+                gap: 15px;
+                text-align: center;
+            }
+
+            .video-section {
+                grid-template-columns: 1fr;
+            }
+
+            .video-feed {
+                height: 300px;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="logo">
+                <div class="logo-icon">🤖</div>
+                <div class="logo-text">
+                    <h1>Live Emotion Detection</h1>
+                    <p>Real-time YOLOv8 with Grad-CAM</p>
+                </div>
+            </div>
+            <div class="header-controls">
+                <button class="control-btn btn-start" id="startBtn">
+                    <span>▶️</span> Start Analysis
+                </button>
+                <button class="control-btn btn-stop" id="stopBtn" disabled>
+                    <span>⏹️</span> Stop
+                </button>
+                <a href="{{ url_for('video_analysis') }}" class="control-btn btn-back">
+                    <span>←</span> Back
+                </a>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Video Section -->
+            <div class="video-section">
+                <div class="video-container">
+                    <div class="video-title">
+                        🎯 Detections
+                    </div>
+                    <div class="video-feed" id="detectionFeed">
+                        <div style="text-align: center; color: rgba(255,255,255,0.6);">
+                            <div style="font-size: 48px; margin-bottom: 10px;">🎯</div>
+                            <div>Detections Only</div>
+                            <div style="font-size: 12px; margin-top: 10px;">Bounding boxes & labels</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="video-container">
+                    <div class="video-title">
+                        🔥 Attention Heatmap
+                    </div>
+                    <div class="video-feed" id="heatmapFeed">
+                        <div style="text-align: center; color: rgba(255,255,255,0.6);">
+                            <div style="font-size: 48px; margin-bottom: 10px;">🔥</div>
+                            <div>Attention Heatmap</div>
+                            <div style="font-size: 12px; margin-top: 10px;">Model focus areas (Grad-CAM style)</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Control Panel -->
+            <div class="control-panel">
+                <div class="panel-title">Settings</div>
+                
+                <div class="control-group">
+                    <label class="control-label">Confidence Threshold</label>
+                    <div class="slider-container">
+                        <input type="range" min="0" max="100" value="15" class="slider" id="confidenceSlider">
+                        <span class="slider-value" id="confidenceValue">0.15</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label class="control-label">Heatmap Opacity</label>
+                    <div class="slider-container">
+                        <input type="range" min="0" max="100" value="15" class="slider" id="opacitySlider">
+                        <span class="slider-value" id="opacityValue">0.15</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label class="control-label">Color Map</label>
+                    <select class="select-control" id="colormapSelect">
+                        <option value="JET">Jet</option>
+                        <option value="HOT">Hot</option>
+                        <option value="COOL">Cool</option>
+                        <option value="SPRING">Spring</option>
+                        <option value="RAINBOW">Rainbow</option>
+                    </select>
+                </div>
+
+                <div class="control-group">
+                    <label class="control-label">Frame Skip</label>
+                    <div class="slider-container">
+                        <input type="range" min="1" max="10" value="2" class="slider" id="frameSkipSlider">
+                        <span class="slider-value" id="frameSkipValue">2</span>
+                    </div>
+                </div>
+
+                <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid rgba(255, 255, 255, 0.1);">
+                    <div class="panel-title">Model Info</div>
+                    <div style="color: rgba(255, 255, 255, 0.7); font-size: 14px; line-height: 1.6;">
+                        <p>• Model: YOLOv8 Emotion Detection</p>
+                        <p>• Backend: Ultralytics YOLO</p>
+                        <p>• Visualization: Grad-CAM Attention</p>
+                        <p>• Input: Real-time Webcam</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stats Panel -->
+        <div class="stats-panel">
+            <div class="panel-title">Live Statistics</div>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-value" id="fpsValue">0.0</div>
+                    <div class="stat-label">FPS</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="detectionsValue">0</div>
+                    <div class="stat-label">Detections</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="dominantEmotion">None</div>
+                    <div class="stat-label">Dominant Emotion</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="confidenceValue">0.15</div>
+                    <div class="stat-label">Confidence</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Loading Overlay -->
+        <div class="loading" id="loadingOverlay">
+            <div style="text-align: center;">
+                <div class="loader"></div>
+                <div class="loading-text" id="loadingText">Initializing webcam...</div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>© 2025 EmoScan AI | Real-time Emotion Detection | YOLOv8 + Grad-CAM | Performance Optimized</p>
+        </footer>
+    </div>
+
+    <script>
+        // DOM Elements
+        const startBtn = document.getElementById('startBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const loadingOverlay = document.getElementById('loadingOverlay');
+        const loadingText = document.getElementById('loadingText');
+        
+        const detectionFeed = document.getElementById('detectionFeed');
+        const heatmapFeed = document.getElementById('heatmapFeed');
+        
+        // Stats elements
+        const fpsValue = document.getElementById('fpsValue');
+        const detectionsValue = document.getElementById('detectionsValue');
+        const dominantEmotion = document.getElementById('dominantEmotion');
+        
+        // Control elements
+        const confidenceSlider = document.getElementById('confidenceSlider');
+        const confidenceValue = document.getElementById('confidenceValue');
+        const opacitySlider = document.getElementById('opacitySlider');
+        const opacityValue = document.getElementById('opacityValue');
+        const colormapSelect = document.getElementById('colormapSelect');
+        const frameSkipSlider = document.getElementById('frameSkipSlider');
+        const frameSkipValue = document.getElementById('frameSkipValue');
+        
+        // State
+        let isRunning = false;
+        let statsInterval = null;
+        let frameCounter = 0;
+        let lastTime = Date.now();
+        
+        // Initialize slider values
+        updateSliderValue(confidenceSlider, confidenceValue, true);
+        updateSliderValue(opacitySlider, opacityValue, true);
+        updateSliderValue(frameSkipSlider, frameSkipValue, false);
+        
+        // Event Listeners
+        startBtn.addEventListener('click', startAnalysis);
+        stopBtn.addEventListener('click', stopAnalysis);
+        
+        confidenceSlider.addEventListener('input', () => updateSliderValue(confidenceSlider, confidenceValue, true));
+        opacitySlider.addEventListener('input', () => updateSliderValue(opacitySlider, opacityValue, true));
+        frameSkipSlider.addEventListener('input', () => updateSliderValue(frameSkipSlider, frameSkipValue, false));
+        
+        colormapSelect.addEventListener('change', updateSettings);
+        confidenceSlider.addEventListener('change', updateSettings);
+        opacitySlider.addEventListener('change', updateSettings);
+        frameSkipSlider.addEventListener('change', updateSettings);
+        
+        // Functions
+        function updateSliderValue(slider, valueElement, isDecimal) {
+            const value = parseInt(slider.value);
+            valueElement.textContent = isDecimal ? (value / 100).toFixed(2) : value;
+        }
+        
+        async function updateSettings() {
+            if (!isRunning) return;
+            
+            const settings = {
+                confidence: parseFloat(confidenceValue.textContent),
+                heatmap_opacity: parseFloat(opacityValue.textContent),
+                colormap: colormapSelect.value,
+                frame_skip: parseInt(frameSkipValue.textContent)
+            };
+            
+            try {
+                const response = await fetch('/video/update_settings', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(settings)
+                });
+                
+                const data = await response.json();
+                if (!data.success) {
+                    console.error('Failed to update settings:', data.message);
+                }
+            } catch (error) {
+                console.error('Error updating settings:', error);
+            }
+        }
+        
+        async function startAnalysis() {
+            if (isRunning) return;
+            
+            showLoading('Starting webcam...');
+            
+            try {
+                // Start webcam
+                const response = await fetch('/video/start_live', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    isRunning = true;
+                    startBtn.disabled = true;
+                    stopBtn.disabled = false;
+                    
+                    // Update settings
+                    await updateSettings();
+                    
+                    // Start video feeds
+                    startVideoFeeds();
+                    
+                    // Start stats updates
+                    startStatsUpdates();
+                    
+                    hideLoading();
+                } else {
+                    throw new Error(data.message);
+                }
+            } catch (error) {
+                hideLoading();
+                alert('Failed to start analysis: ' + error.message);
+            }
+        }
+        
+        function startVideoFeeds() {
+            detectionFeed.innerHTML = '<img src="/video/feed_detections" style="width:100%; height:100%; object-fit: cover; border-radius: 10px;">';
+            heatmapFeed.innerHTML = '<img src="/video/feed_heatmap" style="width:100%; height:100%; object-fit: cover; border-radius: 10px;">';
+        }
+        
+        function startStatsUpdates() {
+            if (statsInterval) clearInterval(statsInterval);
+            
+            statsInterval = setInterval(async () => {
+                try {
+                    const response = await fetch('/video/stats');
+                    const data = await response.json();
+                    
+                    if (data.is_running) {
+                        // Calculate FPS
+                        const currentTime = Date.now();
+                        const elapsed = (currentTime - lastTime) / 1000;
+                        const fps = frameCounter / elapsed;
+                        
+                        fpsValue.textContent = fps.toFixed(1);
+                        detectionsValue.textContent = data.detections;
+                        dominantEmotion.textContent = data.dominant_emotion;
+                        
+                        // Reset counters
+                        frameCounter = 0;
+                        lastTime = currentTime;
+                        
+                        // Increment frame counter
+                        frameCounter++;
+                    } else {
+                        // Analysis stopped
+                        stopAnalysis();
+                    }
+                } catch (error) {
+                    console.error('Error fetching stats:', error);
+                }
+            }, 1000); // Update every second
+        }
+        
+        async function stopAnalysis() {
+            if (!isRunning) return;
+            
+            try {
+                const response = await fetch('/video/stop', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    isRunning = false;
+                    startBtn.disabled = false;
+                    stopBtn.disabled = true;
+                    
+                    // Clear intervals
+                    if (statsInterval) {
+                        clearInterval(statsInterval);
+                        statsInterval = null;
+                    }
+                    
+                    // Reset video feeds
+                    detectionFeed.innerHTML = `
+                        <div style="text-align: center;">
+                            <div style="font-size: 48px; margin-bottom: 10px;">📹</div>
+                            <div>Camera feed will appear here</div>
+                            <div style="font-size: 12px; margin-top: 10px;">Press "Start Analysis" to begin</div>
+                        </div>
+                    `;
+                    
+                    heatmapFeed.innerHTML = `
+                        <div style="text-align: center;">
+                            <div style="font-size: 48px; margin-bottom: 10px;">🔥</div>
+                            <div>Heatmap visualization</div>
+                            <div style="font-size: 12px; margin-top: 10px;">Shows model attention areas</div>
+                        </div>
+                    `;
+                    
+                    // Reset stats
+                    fpsValue.textContent = '0.0';
+                    detectionsValue.textContent = '0';
+                    dominantEmotion.textContent = 'None';
+                }
+            } catch (error) {
+                console.error('Error stopping analysis:', error);
+            }
+        }
+        
+        function showLoading(message) {
+            loadingText.textContent = message;
+            loadingOverlay.style.display = 'flex';
+        }
+        
+        function hideLoading() {
+            loadingOverlay.style.display = 'none';
+        }
+        
+        // Clean up on page unload
+        window.addEventListener('beforeunload', async () => {
+            if (isRunning) {
+                await fetch('/video/stop', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                });
+            }
+        });
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            // Check for flash messages
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        alert("{{ message }}");
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+        });
+    </script>
+</body>
+</html>

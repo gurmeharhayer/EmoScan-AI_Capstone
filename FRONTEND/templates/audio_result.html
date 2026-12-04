@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<!-- templates/audio_result.html -->
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Audio Analysis Results - EmoScan AI</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: #f8f9fa;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            padding: 40px;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+        
+        .header h1 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        .back-btn {
+            display: inline-block;
+            padding: 10px 20px;
+            background: #ff6b6b;
+            color: white;
+            text-decoration: none;
+            border-radius: 5px;
+            margin-top: 20px;
+        }
+        
+        .results-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-top: 30px;
+        }
+        
+        .result-card {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 15px;
+            border-left: 5px solid #ff6b6b;
+        }
+        
+        .prediction-emotion {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #ff6b6b;
+            text-align: center;
+            margin: 20px 0;
+        }
+        
+        .confidence {
+            font-size: 1.2rem;
+            color: #666;
+            text-align: center;
+        }
+        
+        .probabilities {
+            margin-top: 20px;
+        }
+        
+        .probability-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .visualization {
+            text-align: center;
+            margin-top: 30px;
+        }
+        
+        .visualization img {
+            max-width: 100%;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        /* Feature importance styles */
+        .feature-analysis {
+            margin-top: 40px;
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 25px;
+            border-left: 5px solid #4CAF50;
+        }
+        
+        .feature-analysis-header {
+            background: #4CAF50;
+            color: white;
+            padding: 15px;
+            border-radius: 10px 10px 0 0;
+            margin: -25px -25px 20px -25px;
+        }
+        
+        .feature-name {
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+        }
+        
+        .badge {
+            font-family: monospace;
+            background: #2196F3;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 0.8rem;
+        }
+        
+        .list-group {
+            list-style: none;
+        }
+        
+        .list-group-item {
+            background: white;
+            padding: 12px 15px;
+            margin-bottom: 8px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 4px solid #2196F3;
+            transition: all 0.3s ease;
+        }
+        
+        .list-group-item:hover {
+            background-color: #e8f5e9;
+            transform: translateX(5px);
+        }
+        
+        .interpretation-box {
+            background: #E3F2FD;
+            padding: 20px;
+            border-radius: 10px;
+            border-left: 4px solid #2196F3;
+            margin-top: 20px;
+        }
+        
+        .feature-icon {
+            margin-right: 10px;
+            font-size: 1.1rem;
+        }
+        
+        .feature-icon.zcr {
+            color: #2196F3;
+        }
+        
+        .feature-icon.energy {
+            color: #FF9800;
+        }
+        
+        .feature-icon.mfcc {
+            color: #9C27B0;
+        }
+        
+        .feature-icon.other {
+            color: #757575;
+        }
+        
+        @media (max-width: 768px) {
+            .results-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎵 Audio Analysis Results</h1>
+            <p>Analysis completed for: {{ filename }}</p>
+            <a href="{{ url_for('audio_language') }}" class="back-btn">← Analyze Another Audio</a>
+        </div>
+        
+        <div class="prediction-emotion">
+            {{ prediction|upper }}
+        </div>
+        
+        <div class="confidence">
+            Confidence: {{ (explanation.confidence * 100)|round(2) }}%
+        </div>
+        
+        <div class="results-grid">
+            <div class="result-card">
+                <h3>📊 Emotion Probabilities</h3>
+                <div class="probabilities">
+                    {% for emotion, prob in explanation.probabilities.items() %}
+                    <div class="probability-item">
+                        <span>{{ emotion|title }}</span>
+                        <span>{{ (prob * 100)|round(2) }}%</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            
+            <div class="result-card">
+                <h3>ℹ️ Analysis Details</h3>
+                <p><strong>Predicted Emotion:</strong> {{ explanation.predicted_emotion|title }}</p>
+                <p><strong>Confidence:</strong> {{ (explanation.confidence * 100)|round(2) }}%</p>
+                <p><strong>Language:</strong> {{ explanation.language|title }}</p>
+                
+                {% if explanation.emotion_description %}
+                <h4 style="margin-top: 20px;">🎭 Description</h4>
+                <p>{{ explanation.emotion_description }}</p>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Feature Importance Analysis -->
+        {% if detailed_explanation and detailed_explanation.top_features %}
+        <div class="feature-analysis">
+            <div class="feature-analysis-header">
+                <h4><i class="fas fa-chart-line"></i> Feature Importance Analysis</h4>
+            </div>
+            
+            <h5>Top Influential Features:</h5>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                <div>
+                    <ul class="list-group">
+                        {% for feature, score in detailed_explanation.top_features %}
+                        <li class="list-group-item">
+                            <span class="feature-name">
+                                {% if 'ZCR' in feature %}
+                                <i class="fas fa-wave-square feature-icon zcr"></i>
+                                {% elif 'Energy' in feature %}
+                                <i class="fas fa-volume-up feature-icon energy"></i>
+                                {% elif 'MFCC' in feature or 'C' in feature %}
+                                <i class="fas fa-chart-bar feature-icon mfcc"></i>
+                                {% else %}
+                                <i class="fas fa-cog feature-icon other"></i>
+                                {% endif %}
+                                {{ feature }}
+                            </span>
+                            <span class="badge">{{ "%.4f"|format(score) }}</span>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                
+                <div class="interpretation-box">
+                    <h6><i class="fas fa-lightbulb"></i> Interpretation:</h6>
+                    <ul style="margin-bottom: 0;">
+                        <li><strong>ZCR (Zero Crossing Rate):</strong> Measures how often audio signal crosses zero - higher values indicate more energetic sounds</li>
+                        <li><strong>Energy/RMS:</strong> Represents loudness/intensity of the audio</li>
+                        <li><strong>MFCC Coefficients:</strong> Represent spectral shape and timbre characteristics</li>
+                        <li>Features with @ indicate specific time points where the feature was most influential</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Visualization Section (ONLY ONE) -->
+        {% if visualization %}
+        <div class="visualization">
+            <h3>📈 Analysis Visualization</h3>
+            <img src="data:image/png;base64,{{ visualization }}" alt="Audio Analysis Visualization">
+            <div style="margin-top: 15px; color: #666; font-size: 0.9rem;">
+                <i class="fas fa-info-circle"></i> Visualization shows feature importance, emotion probabilities, and time analysis
+            </div>
+        </div>
+        {% endif %}
+        
+        <div style="text-align: center; margin-top: 40px;">
+            <a href="{{ url_for('dashboard') }}" class="back-btn" style="background: #2196F3;">🏠 Back to Dashboard</a>
+            <a href="{{ url_for('audio_language') }}" class="back-btn" style="background: #4CAF50;">🎵 New Analysis</a>
+        </div>
+    </div>
+</body>
+</html>

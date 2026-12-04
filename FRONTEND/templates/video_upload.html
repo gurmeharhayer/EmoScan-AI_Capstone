@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<!-- templates/video_upload.html -->
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Upload Video Analysis - EmoScan AI</title>
+    <style>
+        /* Same styles as video_live.html, just different content */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        :root {
+            --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --secondary-gradient: linear-gradient(135deg, #4ecdc4 0%, #44a08d 100%);
+            --danger-gradient: linear-gradient(135deg, #ff6b6b 0%, #ee5a52 100%);
+            --success-gradient: linear-gradient(135deg, #42e695 0%, #3bb2b8 100%);
+        }
+
+        body {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: white;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 30px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            animation: fadeInUp 0.8s ease;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .header h1 {
+            font-size: 3rem;
+            font-weight: 800;
+            margin-bottom: 15px;
+            background: linear-gradient(45deg, #667eea, #ff6b6b);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header p {
+            font-size: 1.2rem;
+            color: rgba(255, 255, 255, 0.7);
+            max-width: 600px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+
+        .upload-container {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border-radius: 25px;
+            padding: 40px;
+            border: 2px dashed rgba(255, 255, 255, 0.2);
+            text-align: center;
+            transition: all 0.3s ease;
+            margin-bottom: 40px;
+        }
+
+        .upload-container:hover {
+            border-color: rgba(102, 126, 234, 0.5);
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .upload-icon {
+            font-size: 72px;
+            margin-bottom: 20px;
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        .upload-title {
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: white;
+        }
+
+        .upload-subtitle {
+            font-size: 16px;
+            color: rgba(255, 255, 255, 0.7);
+            margin-bottom: 30px;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .file-label {
+            display: inline-block;
+            padding: 15px 40px;
+            background: var(--primary-gradient);
+            color: white;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 16px;
+            margin-bottom: 20px;
+        }
+
+        .file-label:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.3);
+        }
+
+        .file-info {
+            margin-top: 20px;
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 14px;
+            min-height: 24px;
+        }
+
+        .supported-formats {
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 12px;
+            margin-top: 10px;
+        }
+
+        .analyze-btn {
+            padding: 15px 50px;
+            background: var(--success-gradient);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 20px;
+        }
+
+        .analyze-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(66, 230, 149, 0.3);
+        }
+
+        .analyze-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .instructions {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            padding: 30px;
+            margin-top: 40px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .instructions h3 {
+            font-size: 24px;
+            margin-bottom: 20px;
+            color: white;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .instructions h3:before {
+            content: '📋';
+        }
+
+        .instructions ol {
+            margin-left: 20px;
+            color: rgba(255, 255, 255, 0.7);
+            line-height: 1.8;
+        }
+
+        .instructions li {
+            margin-bottom: 10px;
+        }
+
+        .back-btn {
+            display: inline-block;
+            padding: 12px 30px;
+            background: var(--danger-gradient);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            margin-top: 30px;
+        }
+
+        .back-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(255, 107, 107, 0.3);
+        }
+
+        .footer {
+            text-align: center;
+            padding: 30px;
+            margin-top: 50px;
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 12px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+            }
+
+            .header h1 {
+                font-size: 2.2rem;
+            }
+
+            .upload-container {
+                padding: 25px;
+            }
+
+            .upload-icon {
+                font-size: 48px;
+            }
+
+            .upload-title {
+                font-size: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <h1>📁 Upload Video Analysis</h1>
+            <p>Upload video files for detailed emotion analysis with Grad-CAM visualization</p>
+        </header>
+
+        <!-- Upload Section -->
+        <form method="POST" enctype="multipart/form-data" id="uploadForm">
+            <div class="upload-container">
+                <div class="upload-icon">📤</div>
+                <h3 class="upload-title">Drag & Drop or Click to Upload</h3>
+                <p class="upload-subtitle">
+                    Upload video files for emotion analysis. We'll process each frame with 
+                    YOLOv8 and generate attention heatmaps.
+                </p>
+                
+                <input type="file" 
+                       name="video_file" 
+                       id="video_file" 
+                       class="file-input" 
+                       accept=".mp4,.avi,.mov,.mkv,.webm"
+                       required>
+                <label for="video_file" class="file-label">
+                    📁 Choose Video File
+                </label>
+                
+                <div id="fileInfo" class="file-info">
+                    No file selected
+                </div>
+                
+                <div class="supported-formats">
+                    Supported formats: MP4, AVI, MOV, MKV, WebM (Max 50MB)
+                </div>
+                
+                <button type="submit" class="analyze-btn" id="analyzeBtn">
+                    🔍 Analyze Video
+                </button>
+            </div>
+        </form>
+
+        <!-- Instructions -->
+        <div class="instructions">
+            <h3>How to Upload & Analyze</h3>
+            <ol>
+                <li><strong>Select File:</strong> Click "Choose Video File" or drag and drop your video</li>
+                <li><strong>Supported Formats:</strong> MP4, AVI, MOV, MKV, WebM (up to 50MB)</li>
+                <li><strong>Processing:</strong> Our system will analyze each frame using YOLOv8</li>
+                <li><strong>Results:</strong> View detections and attention heatmaps side-by-side</li>
+                <li><strong>Statistics:</strong> Get detailed emotion statistics and timelines</li>
+            </ol>
+            <p style="margin-top: 20px; color: rgba(255, 255, 255, 0.7);">
+                <strong>Note:</strong> Processing time depends on video length and resolution. 
+                For best results, use videos with clear facial features and good lighting.
+            </p>
+        </div>
+
+        <!-- Back Button -->
+        <div style="text-align: center;">
+            <a href="{{ url_for('video_analysis') }}" class="back-btn">← Back to Video Analysis</a>
+        </div>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>© 2025 EmoScan AI | Video Emotion Detection | YOLOv8 + Grad-CAM | Batch Processing</p>
+        </footer>
+    </div>
+
+    <script>
+        // DOM Elements
+        const fileInput = document.getElementById('video_file');
+        const fileInfo = document.getElementById('fileInfo');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const uploadForm = document.getElementById('uploadForm');
+
+        // File input change event
+        fileInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            
+            if (file) {
+                const fileSize = (file.size / (1024 * 1024)).toFixed(2);
+                fileInfo.innerHTML = `
+                    <strong>Selected File:</strong> ${file.name}<br>
+                    <strong>Size:</strong> ${fileSize} MB<br>
+                    <strong>Type:</strong> ${file.type || 'Unknown'}
+                `;
+                fileInfo.style.color = 'rgba(66, 230, 149, 0.8)';
+                
+                // Check file size
+                if (fileSize > 50) {
+                    fileInfo.innerHTML += '<br><span style="color: #ff6b6b;">File too large! Max 50MB</span>';
+                    analyzeBtn.disabled = true;
+                } else {
+                    analyzeBtn.disabled = false;
+                }
+            } else {
+                fileInfo.innerHTML = 'No file selected';
+                fileInfo.style.color = 'rgba(255, 255, 255, 0.7)';
+                analyzeBtn.disabled = true;
+            }
+        });
+
+        // Form submit event
+        uploadForm.addEventListener('submit', function(e) {
+            const file = fileInput.files[0];
+            
+            if (!file) {
+                e.preventDefault();
+                alert('Please select a video file first!');
+                return;
+            }
+            
+            const fileSize = file.size / (1024 * 1024);
+            if (fileSize > 50) {
+                e.preventDefault();
+                alert('File size exceeds 50MB limit! Please choose a smaller file.');
+                return;
+            }
+            
+            // Disable button and show loading
+            analyzeBtn.disabled = true;
+            analyzeBtn.innerHTML = '⏳ Processing...';
+        });
+
+        // Drag and drop functionality
+        const uploadContainer = document.querySelector('.upload-container');
+        
+        uploadContainer.addEventListener('dragover', function(e) {
+            e.preventDefault();
+            uploadContainer.style.borderColor = 'rgba(102, 126, 234, 0.5)';
+            uploadContainer.style.background = 'rgba(255, 255, 255, 0.08)';
+        });
+        
+        uploadContainer.addEventListener('dragleave', function() {
+            uploadContainer.style.borderColor = 'rgba(255, 255, 255, 0.2)';
+            uploadContainer.style.background = 'rgba(255, 255, 255, 0.05)';
+        });
+        
+        uploadContainer.addEventListener('drop', function(e) {
+            e.preventDefault();
+            uploadContainer.style.borderColor = 'rgba(255, 255, 255, 0.2)';
+            uploadContainer.style.background = 'rgba(255, 255, 255, 0.05)';
+            
+            const file = e.dataTransfer.files[0];
+            if (file) {
+                fileInput.files = e.dataTransfer.files;
+                
+                // Trigger change event
+                const event = new Event('change', { bubbles: true });
+                fileInput.dispatchEvent(event);
+            }
+        });
+
+        // Check for flash messages
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    window.onload = function() {
+                        alert("{{ message }}");
+                    };
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+    </script>
+</body>
+</html>

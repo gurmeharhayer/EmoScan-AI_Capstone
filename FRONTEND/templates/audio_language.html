@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Select Language - Audio Analysis</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .language-container {
+            background: white;
+            border-radius: 25px;
+            padding: 50px;
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.1);
+            max-width: 900px;
+            width: 100%;
+            text-align: center;
+        }
+        
+        .language-title {
+            font-size: 36px;
+            font-weight: 800;
+            margin-bottom: 15px;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .language-subtitle {
+            font-size: 18px;
+            color: #666;
+            margin-bottom: 40px;
+            line-height: 1.6;
+        }
+        
+        .language-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 25px;
+            margin-bottom: 40px;
+        }
+        
+        .language-card {
+            background: rgba(255, 255, 255, 0.95);
+            border: 2px solid rgba(102, 126, 234, 0.1);
+            border-radius: 20px;
+            padding: 30px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            color: inherit;
+        }
+        
+        .language-card:hover {
+            transform: translateY(-10px);
+            border-color: rgba(102, 126, 234, 0.3);
+            box-shadow: 0 15px 30px rgba(102, 126, 234, 0.15);
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.05), rgba(118, 75, 162, 0.05));
+        }
+        
+        .language-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+        
+        .language-name {
+            font-size: 22px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        .language-desc {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 15px;
+        }
+        
+        .language-status {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        
+        .status-active {
+            background: rgba(66, 230, 149, 0.1);
+            color: #2ecc71;
+        }
+        
+        .back-btn {
+            padding: 12px 30px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 16px;
+        }
+        
+        .back-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.3);
+        }
+        
+        @media (max-width: 768px) {
+            .language-container {
+                padding: 30px;
+            }
+            
+            .language-title {
+                font-size: 28px;
+            }
+            
+            .language-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="language-container">
+        <h1 class="language-title">Select Language for Audio Analysis</h1>
+        <p class="language-subtitle">
+            Choose the language of the audio file you want to analyze. All languages use advanced models for accurate emotion detection.
+        </p>
+        
+        <div class="language-grid">
+            <!-- English -->
+            <a href="{{ url_for('audio_analysis_english') }}" class="language-card">
+                <div class="language-icon">🇬🇧</div>
+                <h3 class="language-name">English</h3>
+                <p class="language-desc">Analyze English audio files with high accuracy emotion detection</p>
+                <span class="language-status status-active">ACTIVE</span>
+            </a>
+            
+            <!-- Hindi -->
+            <a href="{{ url_for('audio_analysis_hindi') }}" class="language-card">
+                <div class="language-icon">🇮🇳</div>
+                <h3 class="language-name">Hindi</h3>
+                <p class="language-desc">Analyze Hindi audio files with CNN+Conformer model</p>
+                <span class="language-status status-active">ACTIVE</span>
+            </a>
+            
+            <!-- Telugu -->
+            <a href="{{ url_for('audio_analysis_telugu') }}" class="language-card">
+                <div class="language-icon">🇮🇳</div>
+                <h3 class="language-name">Telugu</h3>
+                <p class="language-desc">Analyze Telugu audio files with CNN+Conformer model</p>
+                <span class="language-status status-active">ACTIVE</span>
+            </a>
+        </div>
+        
+        <button class="back-btn" onclick="window.location.href='{{ url_for('dashboard') }}'">
+            ← Back to Dashboard
+        </button>
+    </div>
+</body>
+</html>

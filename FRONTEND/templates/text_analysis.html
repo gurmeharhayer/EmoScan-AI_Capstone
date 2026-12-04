@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<!-- templates/text_analysis.html -->
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Text Analysis - EmoScan AI</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: #f8f9fa;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Animated Background */
+        .analysis-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            background: 
+                radial-gradient(circle at 20% 80%, rgba(102, 126, 234, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(78, 205, 196, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 40% 40%, rgba(255, 107, 107, 0.1) 0%, transparent 50%);
+            animation: gradientMove 20s ease infinite;
+        }
+
+        @keyframes gradientMove {
+            0%, 100% { 
+                background-position: 0% 0%, 100% 100%, 50% 50%; 
+            }
+            50% { 
+                background-position: 100% 0%, 0% 100%, 50% 50%; 
+            }
+        }
+
+        /* Container */
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 40px 0;
+            position: relative;
+        }
+
+        .header::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100px;
+            height: 4px;
+            background: linear-gradient(90deg, #667eea, #4ecdc4);
+            border-radius: 2px;
+        }
+
+        .header h1 {
+            font-size: 3rem;
+            background: linear-gradient(45deg, #667eea, #4ecdc4);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 15px;
+            font-weight: 800;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1.2rem;
+            max-width: 600px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+
+        /* Navigation */
+        .nav-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.05);
+        }
+
+        .back-btn {
+            padding: 12px 25px;
+            background: linear-gradient(45deg, #667eea, #4ecdc4);
+            color: white;
+            text-decoration: none;
+            border-radius: 10px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .back-btn:hover {
+            transform: translateX(-5px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .nav-actions {
+            display: flex;
+            gap: 15px;
+        }
+
+        .nav-btn {
+            padding: 10px 20px;
+            background: rgba(255, 255, 255, 0.9);
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            color: #555;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .nav-btn:hover {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+            transform: translateY(-2px);
+        }
+
+        /* Main Content - Full Width */
+        .main-content {
+            width: 100%;
+            margin-bottom: 40px;
+        }
+
+        /* Input Section */
+        .input-section {
+            background: rgba(255, 255, 255, 0.97);
+            backdrop-filter: blur(15px);
+            border-radius: 25px;
+            padding: 40px;
+            box-shadow: 
+                0 15px 35px rgba(0, 0, 0, 0.1),
+                inset 0 1px 0 rgba(255, 255, 255, 0.6);
+            position: relative;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            margin-bottom: 30px;
+        }
+
+        .input-section::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 6px;
+            background: linear-gradient(90deg, #667eea, #4ecdc4, #ff6b6b);
+            border-radius: 25px 25px 0 0;
+        }
+
+        .section-title {
+            font-size: 1.8rem;
+            color: #333;
+            margin-bottom: 25px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .section-title::before {
+            content: '📝';
+            font-size: 1.4em;
+        }
+
+        .text-input {
+            width: 100%;
+            min-height: 250px;
+            padding: 25px;
+            border: 2px solid #e0e0e0;
+            border-radius: 20px;
+            font-size: 16px;
+            resize: vertical;
+            transition: all 0.4s ease;
+            background: rgba(255, 255, 255, 0.9);
+            line-height: 1.6;
+            color: #333;
+            font-family: inherit;
+        }
+
+        .text-input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 
+                0 0 0 4px rgba(102, 126, 234, 0.15),
+                inset 0 2px 4px rgba(0, 0, 0, 0.05);
+            background: white;
+            transform: translateY(-2px);
+        }
+
+        .input-actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 25px;
+        }
+
+        .char-count {
+            color: #666;
+            font-size: 14px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .char-count::before {
+            content: '📊';
+        }
+
+        .clear-btn {
+            padding: 12px 25px;
+            background: #f8f9fa;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            cursor: pointer;
+            color: #666;
+            transition: all 0.3s ease;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .clear-btn:hover {
+            background: #ff6b6b;
+            color: white;
+            border-color: #ff6b6b;
+            transform: translateY(-2px);
+        }
+
+        .clear-btn::before {
+            content: '🗑️';
+        }
+
+        /* Analyze Button - Centered */
+        .analyze-section {
+            text-align: center;
+            margin: 40px 0;
+        }
+
+        .analyze-btn {
+            padding: 20px 50px;
+            background: linear-gradient(45deg, #667eea, #4ecdc4, #ff6b6b);
+            color: white;
+            border: none;
+            border-radius: 15px;
+            font-size: 18px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            display: inline-flex;
+            align-items: center;
+            gap: 15px;
+            box-shadow: 
+                0 10px 25px rgba(102, 126, 234, 0.3),
+                0 6px 6px rgba(0, 0, 0, 0.1);
+            position: relative;
+            overflow: hidden;
+            letter-spacing: 1px;
+        }
+
+        .analyze-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            transition: left 0.6s;
+        }
+
+        .analyze-btn:hover::before {
+            left: 100%;
+        }
+
+        .analyze-btn:hover {
+            transform: translateY(-5px) scale(1.05);
+            box-shadow: 
+                0 15px 35px rgba(102, 126, 234, 0.4),
+                0 10px 10px rgba(0, 0, 0, 0.1);
+            background: linear-gradient(45deg, #ff6b6b, #4ecdc4, #667eea);
+        }
+
+        .analyze-btn:active {
+            transform: translateY(-2px) scale(1.02);
+        }
+
+        .analyze-btn::after {
+            content: '🚀';
+            font-size: 1.2em;
+        }
+
+        /* Sample Texts */
+        .samples-section {
+            background: rgba(255, 255, 255, 0.97);
+            backdrop-filter: blur(15px);
+            border-radius: 25px;
+            padding: 40px;
+            box-shadow: 
+                0 15px 35px rgba(0, 0, 0, 0.1),
+                inset 0 1px 0 rgba(255, 255, 255, 0.6);
+            margin-top: 30px;
+            position: relative;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .samples-section::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 6px;
+            background: linear-gradient(90deg, #ff6b6b, #4ecdc4, #667eea);
+            border-radius: 25px 25px 0 0;
+        }
+
+        .samples-title {
+            font-size: 1.8rem;
+            color: #333;
+            margin-bottom: 25px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .samples-title::before {
+            content: '💡';
+            font-size: 1.4em;
+        }
+
+        .samples-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 25px;
+            margin-top: 20px;
+        }
+
+        .sample-card {
+            background: white;
+            padding: 25px;
+            border-radius: 20px;
+            border: 2px solid #e0e0e0;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            min-height: 180px;
+        }
+
+        .sample-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 5px;
+            background: linear-gradient(90deg, #667eea, #4ecdc4);
+            border-radius: 20px 20px 0 0;
+        }
+
+        .sample-card::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -150%;
+            width: 150%;
+            height: 100%;
+            background: linear-gradient(90deg, 
+                transparent, 
+                rgba(102, 126, 234, 0.1), 
+                rgba(102, 126, 234, 0.2), 
+                rgba(102, 126, 234, 0.1), 
+                transparent);
+            transform: skewX(-25deg);
+            transition: left 0.6s;
+        }
+
+        .sample-card:hover::after {
+            left: 150%;
+        }
+
+        .sample-card:hover {
+            transform: translateY(-8px) scale(1.02);
+            border-color: #667eea;
+            box-shadow: 
+                0 15px 35px rgba(102, 126, 234, 0.2),
+                0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .sample-text {
+            color: #333;
+            line-height: 1.6;
+            margin-bottom: 20px;
+            font-size: 15px;
+            flex-grow: 1;
+        }
+
+        .sample-emotion {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 20px;
+            background: linear-gradient(45deg, #667eea, #4ecdc4);
+            color: white;
+            border-radius: 25px;
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            align-self: flex-start;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+
+        /* Loading Animation */
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 50px;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 25px;
+            margin: 40px 0;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+        }
+
+        .spinner {
+            width: 70px;
+            height: 70px;
+            border: 5px solid rgba(102, 126, 234, 0.1);
+            border-top: 5px solid #667eea;
+            border-right: 5px solid #4ecdc4;
+            border-bottom: 5px solid #ff6b6b;
+            border-radius: 50%;
+            animation: spin 1.5s linear infinite;
+            margin: 0 auto 25px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading p {
+            color: #666;
+            font-size: 18px;
+            margin-bottom: 10px;
+            font-weight: 500;
+        }
+
+        .loading small {
+            color: #999;
+            font-size: 14px;
+        }
+
+        /* Response Section (will be shown after analysis) */
+        .response-section {
+            display: none;
+            background: rgba(255, 255, 255, 0.97);
+            backdrop-filter: blur(15px);
+            border-radius: 25px;
+            padding: 40px;
+            box-shadow: 
+                0 15px 35px rgba(0, 0, 0, 0.1),
+                inset 0 1px 0 rgba(255, 255, 255, 0.6);
+            margin-top: 40px;
+            position: relative;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            animation: fadeIn 0.6s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .response-section::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 6px;
+            background: linear-gradient(90deg, #ff6b6b, #4ecdc4, #667eea);
+            border-radius: 25px 25px 0 0;
+        }
+
+        /* Flash Messages */
+        .flash-messages {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 10000;
+        }
+
+        .flash-message {
+            background: white;
+            padding: 18px 35px;
+            border-radius: 12px;
+            margin-bottom: 12px;
+            box-shadow: 
+                0 8px 25px rgba(0, 0, 0, 0.15),
+                0 4px 6px rgba(0, 0, 0, 0.1);
+            animation: slideInRight 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border-left: 5px solid;
+            min-width: 300px;
+        }
+
+        .flash-message.success {
+            border-left-color: #4caf50;
+            background: linear-gradient(135deg, rgba(76, 175, 80, 0.1), rgba(46, 125, 50, 0.05));
+        }
+
+        .flash-message.error {
+            border-left-color: #f44336;
+            background: linear-gradient(135deg, rgba(244, 67, 54, 0.1), rgba(198, 40, 40, 0.05));
+        }
+
+        .flash-message.info {
+            border-left-color: #2196f3;
+            background: linear-gradient(135deg, rgba(33, 150, 243, 0.1), rgba(30, 136, 229, 0.05));
+        }
+
+        @keyframes slideInRight {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .container {
+                padding: 15px;
+            }
+            
+            .header h1 {
+                font-size: 2.2rem;
+            }
+            
+            .nav-bar {
+                flex-direction: column;
+                gap: 15px;
+                text-align: center;
+            }
+            
+            .nav-actions {
+                width: 100%;
+                justify-content: center;
+                flex-wrap: wrap;
+            }
+            
+            .input-section, .samples-section {
+                padding: 25px;
+            }
+            
+            .samples-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .analyze-btn {
+                padding: 18px 35px;
+                font-size: 16px;
+                width: 100%;
+                justify-content: center;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .header {
+                padding: 30px 0;
+            }
+            
+            .header h1 {
+                font-size: 1.8rem;
+            }
+            
+            .header p {
+                font-size: 1rem;
+            }
+            
+            .input-section, .samples-section {
+                padding: 20px;
+            }
+            
+            .section-title, .samples-title {
+                font-size: 1.4rem;
+            }
+            
+            .text-input {
+                padding: 20px;
+                min-height: 200px;
+            }
+            
+            .input-actions {
+                flex-direction: column;
+                gap: 15px;
+                align-items: stretch;
+            }
+            
+            .clear-btn {
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Animated Background -->
+    <div class="analysis-bg"></div>
+
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="flash-messages">
+                {% for category, message in messages %}
+                    <div class="flash-message {{ category }}">
+                        <span>{{ message }}</span>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>Text Emotion Analysis</h1>
+            <p>Analyze emotions from text using advanced AI with explainable predictions</p>
+        </div>
+
+        <!-- Navigation -->
+        <div class="nav-bar">
+            <a href="{{ url_for('dashboard') }}" class="back-btn">
+                ← Back to Dashboard
+            </a>
+            <div class="nav-actions">
+                <a href="{{ url_for('logout') }}" class="nav-btn" style="background: #ff6b6b; color: white; border-color: #ff6b6b;">
+                    <span>🚪</span> Logout
+                </a>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <form id="analysisForm" method="POST" action="{{ url_for('text_analysis') }}">
+            <div class="main-content">
+                <!-- Input Section -->
+                <div class="input-section">
+                    <h2 class="section-title">Enter Your Text</h2>
+                    <textarea 
+                        name="text" 
+                        class="text-input" 
+                        placeholder="Type or paste your text here... Example: 'I'm feeling excited about this new opportunity!'"
+                        required
+                        oninput="updateCharCount(this)"
+                        autofocus
+                    ></textarea>
+                    <div class="input-actions">
+                        <div class="char-count">
+                            <span id="charCount">0</span> characters
+                        </div>
+                        <button type="button" class="clear-btn" onclick="clearText()">
+                            Clear Text
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Analyze Button -->
+                <div class="analyze-section">
+                    <input type="hidden" name="explanation_type" value="advanced">
+                    <button type="submit" class="analyze-btn">
+                        Analyze Emotion
+                    </button>
+                </div>
+            </div>
+        </form>
+
+        <!-- Sample Texts -->
+        <div class="samples-section">
+            <h2 class="samples-title">Try These Examples</h2>
+            <div class="samples-grid">
+                <div class="sample-card" onclick="useSample(this)">
+                    <div class="sample-text">
+                        "im feeling rather inspired yet low i will enjoy my writing and even though i may be writing about morbid things i will find a way to make it interesting to read"
+                    </div>
+                    <div class="sample-emotion">Happiness</div>
+                </div>
+                <div class="sample-card" onclick="useSample(this)">
+                    <div class="sample-text">
+                        "i cant abide the political mess the country is in though i feel equally enraged about the state of indian politics"
+                    </div>
+                    <div class="sample-emotion">Anger</div>
+                </div>
+                <div class="sample-card" onclick="useSample(this)">
+                    <div class="sample-text">
+                        "i really am feeling horribly irritable and a little bit depressed"
+                    </div>
+                    <div class="sample-emotion">Sadness</div>
+                </div>
+                <div class="sample-card" onclick="useSample(this)">
+                    <div class="sample-text">
+                        "i feel that time frame is going properly i m keen on you plenty probably we could repeat this once more and then the lady may possibly grin at you as well as claim the girl loves as well"
+                    </div>
+                    <div class="sample-emotion">Love</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Loading Animation -->
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Analyzing your text...</p>
+            <p><small>Processing with advanced AI models</small></p>
+        </div>
+
+        <!-- Response Section (Initially Hidden) -->
+        <div class="response-section" id="responseSection">
+            <!-- Will be populated by JavaScript -->
+        </div>
+    </div>
+
+    <script>
+        // Update character count
+        function updateCharCount(textarea) {
+            const charCount = document.getElementById('charCount');
+            charCount.textContent = textarea.value.length;
+            
+            // Change color based on length
+            if (textarea.value.length > 500) {
+                charCount.style.color = '#ff6b6b';
+            } else if (textarea.value.length > 200) {
+                charCount.style.color = '#ff9800';
+            } else {
+                charCount.style.color = '#666';
+            }
+        }
+
+        // Clear text
+        function clearText() {
+            const textarea = document.querySelector('.text-input');
+            textarea.value = '';
+            updateCharCount(textarea);
+            textarea.focus();
+        }
+
+        // Clear all
+        function clearAll() {
+            clearText();
+            const responseSection = document.getElementById('responseSection');
+            responseSection.style.display = 'none';
+            responseSection.innerHTML = '';
+        }
+
+        // Use sample text
+        function useSample(card) {
+            const text = card.querySelector('.sample-text').textContent;
+            const textarea = document.querySelector('.text-input');
+            textarea.value = text.trim();
+            updateCharCount(textarea);
+            
+            // Scroll to textarea
+            textarea.focus();
+            textarea.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            
+            // Add visual feedback
+            card.style.transform = 'scale(0.95)';
+            setTimeout(() => {
+                card.style.transform = '';
+            }, 200);
+        }
+
+        // Form submission
+        document.getElementById('analysisForm').addEventListener('submit', function(e) {
+            const textarea = document.querySelector('.text-input');
+            if (!textarea.value.trim()) {
+                e.preventDefault();
+                
+                // Add shake animation
+                textarea.style.animation = 'shake 0.5s ease';
+                textarea.style.borderColor = '#ff6b6b';
+                
+                setTimeout(() => {
+                    textarea.style.animation = '';
+                    setTimeout(() => {
+                        textarea.style.borderColor = '#e0e0e0';
+                    }, 500);
+                }, 500);
+                
+                // Show message
+                const flashContainer = document.querySelector('.flash-messages') || document.body;
+                const message = document.createElement('div');
+                message.className = 'flash-message error';
+                message.innerHTML = `
+                    <span>⚠️ Please enter some text to analyze.</span>
+                `;
+                flashContainer.appendChild(message);
+                
+                // Auto remove after 3 seconds
+                setTimeout(() => {
+                    message.style.animation = 'slideOutRight 0.3s ease';
+                    setTimeout(() => message.remove(), 300);
+                }, 3000);
+                
+                return;
+            }
+
+            // Show loading animation
+            const loading = document.getElementById('loading');
+            loading.style.display = 'block';
+            
+            // Hide previous results
+            const responseSection = document.getElementById('responseSection');
+            responseSection.style.display = 'none';
+            responseSection.innerHTML = '';
+            
+            // Disable form during submission
+            const form = this;
+            const submitBtn = form.querySelector('.analyze-btn');
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = 'Processing...';
+            submitBtn.style.opacity = '0.8';
+            
+            // Re-enable after timeout (in case of error)
+            setTimeout(() => {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = 'Analyze Emotion';
+                submitBtn.style.opacity = '1';
+                loading.style.display = 'none';
+            }, 10000);
+        });
+
+        // Initialize character count
+        document.addEventListener('DOMContentLoaded', function() {
+            const textarea = document.querySelector('.text-input');
+            updateCharCount(textarea);
+            
+            // Add shake animation
+            const style = document.createElement('style');
+            style.textContent = `
+                @keyframes shake {
+                    0%, 100% { transform: translateX(0); }
+                    10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+                    20%, 40%, 60%, 80% { transform: translateX(5px); }
+                }
+                
+                @keyframes slideOutRight {
+                    from {
+                        transform: translateX(0);
+                        opacity: 1;
+                    }
+                    to {
+                        transform: translateX(100%);
+                        opacity: 0;
+                    }
+                }
+                
+                .sample-card {
+                    animation: fadeInUp 0.5s ease backwards;
+                }
+                
+                @keyframes fadeInUp {
+                    from {
+                        opacity: 0;
+                        transform: translateY(20px);
+                    }
+                    to {
+                        opacity: 1;
+                        transform: translateY(0);
+                    }
+                }
+            `;
+            document.head.appendChild(style);
+
+            // Add animation to sample cards
+            const cards = document.querySelectorAll('.sample-card');
+            cards.forEach((card, index) => {
+                card.style.animationDelay = `${index * 0.1}s`;
+            });
+
+            // Flash messages auto-hide
+            setTimeout(() => {
+                const flashMessages = document.querySelectorAll('.flash-message');
+                flashMessages.forEach(msg => {
+                    msg.style.animation = 'slideOutRight 0.3s ease';
+                    setTimeout(() => msg.remove(), 300);
+                });
+            }, 5000);
+            
+            // Auto-focus textarea
+            textarea.focus();
+            
+            // Add keyboard shortcuts
+            document.addEventListener('keydown', function(e) {
+                // Ctrl+Enter to submit
+                if (e.ctrlKey && e.key === 'Enter') {
+                    e.preventDefault();
+                    document.getElementById('analysisForm').submit();
+                }
+                
+                // Escape to clear
+                if (e.key === 'Escape') {
+                    clearAll();
+                }
+                
+                // Number keys for samples
+                if (e.key >= '1' && e.key <= '4') {
+                    const index = parseInt(e.key) - 1;
+                    const samples = document.querySelectorAll('.sample-card');
+                    if (samples[index]) {
+                        useSample(samples[index]);
+                    }
+                }
+            });
+        });
+
+        // Add hover effect to analyze button
+        const analyzeBtn = document.querySelector('.analyze-btn');
+        if (analyzeBtn) {
+            analyzeBtn.addEventListener('mouseenter', function() {
+                this.style.transform = 'translateY(-5px) scale(1.05)';
+            });
+            
+            analyzeBtn.addEventListener('mouseleave', function() {
+                this.style.transform = 'translateY(0) scale(1)';
+            });
+        }
+    </script>
+</body>
+</html>

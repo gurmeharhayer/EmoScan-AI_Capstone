@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<!-- templates/history.html -->
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analysis History - EmoScan AI</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: #f8f9fa;
+            min-height: 100vh;
+        }
+
+        /* Container */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 40px 0;
+        }
+
+        .header h1 {
+            font-size: 3rem;
+            background: linear-gradient(45deg, #667eea, #4ecdc4);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 15px;
+            font-weight: 800;
+        }
+
+        /* Navigation */
+        .nav-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.05);
+        }
+
+        .back-btn {
+            padding: 10px 25px;
+            background: linear-gradient(45deg, #667eea, #4ecdc4);
+            color: white;
+            text-decoration: none;
+            border-radius: 10px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .back-btn:hover {
+            transform: translateX(-5px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        /* History Content */
+        .history-content {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+        }
+
+        .filters {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .filter-btn {
+            padding: 10px 20px;
+            background: #f8f9fa;
+            border: 2px solid #e0e0e0;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: 500;
+            color: #555;
+            transition: all 0.3s ease;
+        }
+
+        .filter-btn:hover {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .filter-btn.active {
+            background: linear-gradient(45deg, #667eea, #4ecdc4);
+            color: white;
+            border-color: #667eea;
+        }
+
+        .history-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .history-table th {
+            background: #f8f9fa;
+            padding: 20px;
+            text-align: left;
+            color: #333;
+            font-weight: 600;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .history-table td {
+            padding: 20px;
+            border-bottom: 1px solid #e0e0e0;
+            color: #555;
+        }
+
+        .history-table tr:hover {
+            background: #f8f9fa;
+        }
+
+        .modality-badge {
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            color: white;
+        }
+
+        .modality-badge.text {
+            background: linear-gradient(45deg, #667eea, #4ecdc4);
+        }
+
+        .modality-badge.audio {
+            background: linear-gradient(45deg, #ff6b6b, #ee5a52);
+        }
+
+        .modality-badge.video {
+            background: linear-gradient(45deg, #4ecdc4, #44a08d);
+        }
+
+        .prediction-badge {
+            padding: 8px 20px;
+            border-radius: 25px;
+            font-weight: 600;
+            color: white;
+            display: inline-block;
+        }
+
+        .prediction-badge.happiness { background: #4caf50; }
+        .prediction-badge.anger { background: #f44336; }
+        .prediction-badge.sadness { background: #2196f3; }
+        .prediction-badge.worry { background: #ff9800; }
+        .prediction-badge.surprise { background: #9c27b0; }
+        .prediction-badge.love { background: #e91e63; }
+        .prediction-badge.enthusiasm { background: #ffc107; }
+        .prediction-badge.fun { background: #ff5722; }
+        .prediction-badge.hate { background: #795548; }
+        .prediction-badge.neutral { background: #607d8b; }
+        .prediction-badge.relief { background: #8bc34a; }
+        .prediction-badge.boredom { background: #9e9e9e; }
+        .prediction-badge.empty { background: #cddc39; }
+
+        .confidence-bar {
+            width: 100px;
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 4px;
+            overflow: hidden;
+            display: inline-block;
+            vertical-align: middle;
+            margin-right: 10px;
+        }
+
+        .confidence-fill {
+            height: 100%;
+            border-radius: 4px;
+        }
+
+        .actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .action-btn {
+            padding: 8px 15px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .action-btn.view {
+            background: #f8f9fa;
+            color: #333;
+            border: 1px solid #e0e0e0;
+        }
+
+        .action-btn.view:hover {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .action-btn.delete {
+            background: #ffebee;
+            color: #c62828;
+            border: 1px solid #ffcdd2;
+        }
+
+        .action-btn.delete:hover {
+            background: #f44336;
+            color: white;
+            border-color: #f44336;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 40px;
+            color: #666;
+        }
+
+        .empty-state i {
+            font-size: 48px;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+
+        .empty-state h3 {
+            font-size: 1.5rem;
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        /* Pagination */
+        .pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            margin-top: 40px;
+        }
+
+        .page-btn {
+            padding: 10px 20px;
+            background: #f8f9fa;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            cursor: pointer;
+            color: #333;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .page-btn:hover:not(.disabled) {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .page-btn.disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .page-info {
+            color: #666;
+            font-size: 14px;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .history-table {
+                display: block;
+                overflow-x: auto;
+            }
+            
+            .filters {
+                justify-content: center;
+            }
+            
+            .actions {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>Analysis History</h1>
+            <p>View and manage your previous emotion analyses</p>
+        </div>
+
+        <!-- Navigation -->
+        <div class="nav-bar">
+            <a href="{{ url_for('dashboard') }}" class="back-btn">
+                ← Back to Dashboard
+            </a>
+            <a href="{{ url_for('text_analysis') }}" class="back-btn" style="background: linear-gradient(45deg, #4ecdc4, #44a08d);">
+                🔄 New Analysis
+            </a>
+        </div>
+
+        <!-- History Content -->
+        <div class="history-content">
+            <!-- Filters -->
+            <div class="filters">
+                <button class="filter-btn active" onclick="filterHistory('all')">All</button>
+                <button class="filter-btn" onclick="filterHistory('text')">Text</button>
+                <button class="filter-btn" onclick="filterHistory('audio')">Audio</button>
+                <button class="filter-btn" onclick="filterHistory('video')">Video</button>
+                <button class="filter-btn" onclick="filterHistory('today')">Today</button>
+                <button class="filter-btn" onclick="filterHistory('week')">This Week</button>
+            </div>
+
+            <!-- History Table -->
+            {% if predictions %}
+            <table class="history-table">
+                <thead>
+                    <tr>
+                        <th>Time</th>
+                        <th>Modality</th>
+                        <th>Input</th>
+                        <th>Prediction</th>
+                        <th>Confidence</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for pred in predictions %}
+                    <tr>
+                        <td>{{ pred[4] }}</td>
+                        <td>
+                            <span class="modality-badge {{ pred[0] }}">
+                                {{ pred[0]|upper }}
+                            </span>
+                        </td>
+                        <td>{{ pred[1]|truncate(50) }}</td>
+                        <td>
+                            <span class="prediction-badge {{ pred[2].lower() }}">
+                                {{ pred[2]|title }}
+                            </span>
+                        </td>
+                        <td>
+                            {% set confidence = pred[3] %}
+                            {% set confidence_percent = ((confidence + 10) / 20 * 100)|int %}
+                            {% if confidence_percent < 0 %}{% set confidence_percent = 0 %}{% endif %}
+                            {% if confidence_percent > 100 %}{% set confidence_percent = 100 %}{% endif %}
+                            
+                            <div class="confidence-bar">
+                                <div class="confidence-fill" 
+                                     style="width: {{ confidence_percent }}%;
+                                            background: {% if confidence_percent > 70 %}#4caf50
+                                                        {% elif confidence_percent > 40 %}#ff9800
+                                                        {% else %}#f44336{% endif %};">
+                                </div>
+                            </div>
+                            {{ confidence_percent }}%
+                        </td>
+                        <td>
+                            <div class="actions">
+                                <button class="action-btn view" onclick="viewAnalysis('{{ pred[0] }}', '{{ pred[2] }}')">
+                                    👁️ View
+                                </button>
+                                <button class="action-btn delete" onclick="deleteAnalysis('{{ pred[0] }}', '{{ pred[2] }}')">
+                                    🗑️ Delete
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            <!-- Pagination -->
+            <div class="pagination">
+                <button class="page-btn disabled">← Previous</button>
+                <span class="page-info">Page 1 of 1</span>
+                <button class="page-btn disabled">Next →</button>
+            </div>
+            {% else %}
+            <!-- Empty State -->
+            <div class="empty-state">
+                <div>📊</div>
+                <h3>No analysis history yet</h3>
+                <p>Start analyzing emotions to see your history here!</p>
+                <a href="{{ url_for('text_analysis') }}" class="back-btn" style="margin-top: 20px;">
+                    Start Your First Analysis
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <script>
+        // Filter history
+        function filterHistory(filter) {
+            const filterBtns = document.querySelectorAll('.filter-btn');
+            filterBtns.forEach(btn => btn.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            
+            // In a real application, this would make an API call
+            // For now, just show a message
+            alert(`Filtering by: ${filter}`);
+        }
+
+        // View analysis details
+        function viewAnalysis(modality, prediction) {
+            alert(`Viewing ${modality} analysis for: ${prediction}`);
+            // In a real application, this would navigate to a details page
+        }
+
+        // Delete analysis
+        function deleteAnalysis(modality, prediction) {
+            if (confirm(`Are you sure you want to delete this ${modality} analysis?`)) {
+                alert(`Deleted ${modality} analysis for: ${prediction}`);
+                // In a real application, this would make a DELETE request to the API
+            }
+        }
+
+        // Animate confidence bars on load
+        document.addEventListener('DOMContentLoaded', function() {
+            const confidenceBars = document.querySelectorAll('.confidence-fill');
+            confidenceBars.forEach(bar => {
+                const targetWidth = bar.style.width;
+                bar.style.width = '0%';
+                setTimeout(() => {
+                    bar.style.width = targetWidth;
+                }, 300);
+            });
+
+            // Add hover effects to table rows
+            const tableRows = document.querySelectorAll('.history-table tbody tr');
+            tableRows.forEach((row, index) => {
+                row.style.animationDelay = `${index * 0.05}s`;
+                row.classList.add('animated-row');
+            });
+        });
+
+        // Add CSS animations
+        const style = document.createElement('style');
+        style.textContent = `
+            .confidence-fill {
+                transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);
+            }
+
+            .animated-row {
+                animation: fadeInUp 0.3s ease backwards;
+            }
+
+            @keyframes fadeInUp {
+                from {
+                    opacity: 0;
+                    transform: translateY(10px);
+                }
+                to {
+                    opacity: 1;
+                    transform: translateY(0);
+                }
+            }
+
+            .prediction-badge {
+                animation: popIn 0.3s ease backwards;
+            }
+
+            @keyframes popIn {
+                0% {
+                    opacity: 0;
+                    transform: scale(0.8);
+                }
+                70% {
+                    transform: scale(1.1);
+                }
+                100% {
+                    opacity: 1;
+                    transform: scale(1);
+                }
+            }
+        `;
+        document.head.appendChild(style);
+    </script>
+</body>
+</html>
