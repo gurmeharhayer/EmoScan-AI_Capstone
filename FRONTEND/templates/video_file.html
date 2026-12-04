@@ -677,8 +677,8 @@
         
         function startVideoFeeds() {
             // Create image elements for video feeds
-            detectionFeed.innerHTML = '<img src="/video/feed">';
-            heatmapFeed.innerHTML = '<img src="/video/feed">';
+            detectionFeed.innerHTML = '<img src="/video/feed_detections" style="width:100%; height:100%; object-fit: contain; border-radius: 10px;">';
+            heatmapFeed.innerHTML = '<img src="/video/feed_heatmap" style="width:100%; height:100%; object-fit: contain; border-radius: 10px;">';
         }
         
         function startStatsUpdates() {

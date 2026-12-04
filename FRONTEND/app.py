@@ -1717,7 +1717,7 @@ def start_video_file():
     """Start video file analysis"""
     try:
         data = request.get_json()
-        video_file = data.get('video_file', '')
+        video_file = secure_filename(data.get('video_file', ''))
         
         if not video_file:
             return jsonify({'success': False, 'message': 'No video file specified'})
