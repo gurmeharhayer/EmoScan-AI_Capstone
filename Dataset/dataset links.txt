@@ -1,0 +1,11 @@
+English text: https://www.kaggle.com/datasets/simaanjali/emotion-analysis-based-on-text
+English audio: https://www.kaggle.com/datasets/deepathangadurai/voice-emotion-regconition
+Telugu Audio: https://www.kaggle.com/datasets/pranuthi19/bilingual-emotion-speech-datasetbesd
+Hindi Audio: https://www.kaggle.com/datasets/vishlb/speech-emotion-recognition-hindi
+Image Dataset: angry
+happy
+relax
+rock
+romantic
+sad
+surprise

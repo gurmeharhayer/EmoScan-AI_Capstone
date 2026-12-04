@@ -1,0 +1,27 @@
+# Environment and local state
+venv/
+__pycache__/
+*.pyc
+.env
+Thumbs.db
+_backup_before_fixes/
+
+# User accounts and uploaded recordings (private)
+*.db
+FRONTEND/static/uploads/
+
+# Extracted copies of the bundled NLTK zips
+FRONTEND/corpora/*/
+FRONTEND/tokenizers/*/
+
+# Original Hindi archive (holds speakers' personal details); hindi_dataset.zip replaces it
+hindi_dataset.zip.zip
+
+# Duplicates of the audio already in BESD.zip
+telugu_dataset.zip.zip
+BACKEND/Audio/Emotion analysis using Telugu audio/TELUGU/
+
+# Large training outputs, not needed to run the app
+emotion_tfidf_stacking.joblib
+results.zip
+processed_data.csv
